@@ -55,7 +55,19 @@ All game graphics are drawn programmatically onto canvas textures in `Boot.creat
 3. `rimPass` — brightens top silhouette edge
 4. `outlinePass` — 1px dark border around each sprite
 
-Characters are defined by colour config objects (e.g. `chars.karol`); items and garments are selected by string key. `PXF=2` supersampling is applied.
+Items and garments are selected by string key. `PXF=2` supersampling is applied.
+
+Characters are colour configs in `CHARS`. Each becomes one spritesheet texture: columns = poses (`POSES`: idle, blink, walk, carry, one dance per music style, cheer), rows = front / back (frame name + `_`). Never set frames by hand: `add.image` with a `CHARS` key registers the sprite and `charTick` picks the frame from movement, `sprite.mode` (`'dance'`), `sprite.style`, `sprite.carry` and `cheerFor(sprites, ms)`.
+
+### Rendering layer (since 12.2026)
+
+- **Resolution:** game logic uses 1200×600 units, the canvas is `Q.K` times larger and `view(scene)` zooms the camera. Raw pointer coordinates must be divided by `Q.K`; object coordinates (drag, `x`/`y`) need nothing. Every new scene must call `view(this)`.
+- **Quality:** `Q.level` 2 / 1 / 0 (desktop / phone / weak device). `watchFps` lowers it when fps drops and reverts if that did not help. Force it with `?q=0|1|2`.
+- **Room:** `paintRoom` (garden, floor, carpet, walls, chandeliers) is painted once into the texture `room`; only tables, twinkling lights (`lights0/1`) and light effects are separate objects. Static decor belongs in `paintRoom`.
+- **Light:** the `dark` texture (`paintLight`) multiplies the world at depth 50000; stage lamps come from `addLamp` / `lampShow` and are animated in `lightTick`. World objects stay below depth 50000, HUD and bubbles above.
+- **Particles:** use `part`, `burst`, `noteFx`, `confetti`, `petals` (pooled) instead of creating circles or texts.
+- **Cinematics:** `cine(scene,x,y,zoom,ms)` zooms the world while the HUD stays put (HUD is recognised by depth in `cineTick`); `spotlight` dims the room. Both are safe to call at any time; `cine` is skipped for `prefers-reduced-motion`.
+- **Text:** `add.text` is wrapped: always `FONT` (Nunito, loaded before the game starts) and smooth filtering.
 
 ### Audio
 

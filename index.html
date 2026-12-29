@@ -55,7 +55,7 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,700;1,400&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
 
 <style>
   :root{ --gold:#d4af37; --bg:#0a0a18; --neon:#00ffcc; --pink:#ff2e8b; }
@@ -63,7 +63,7 @@
   html,body{margin:0;padding:0;height:100%}
   body{
     background:radial-gradient(circle at 50% 20%, #1a1030 0%, var(--bg) 70%);
-    color:#f4f4f8; font-family:'Segoe UI',system-ui,Arial,sans-serif;
+    color:#f4f4f8; font-family:Nunito,'Segoe UI',system-ui,Arial,sans-serif;
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     min-height:100dvh; overflow:hidden;
   }
@@ -456,7 +456,9 @@ function setLang(l){ if(l!==LANG){ LANG=l; try{localStorage.setItem('wk_lang',l)
     loadTxt.textContent=t('loading');
     const s=document.createElement('script');
     s.src='https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js';
-    s.onload=()=>{ startGame(); poster.style.display='none'; document.body.classList.add('ingame'); };
+    // canvas nie doczeka się czcionki sam, więc ładujemy ją przed startem (najwyżej 2,5 s)
+    const fonts=document.fonts?Promise.race([Promise.all(['400','700','italic 400'].map(w=>document.fonts.load(w+' 16px Nunito','Aąęłż'))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}):Promise.resolve();
+    s.onload=()=>fonts.then(()=>{ startGame(); poster.style.display='none'; document.body.classList.add('ingame'); });
     s.onerror=()=>{ loadTxt.textContent=t('loadErr'); loading=false; };
     document.head.appendChild(s);
   }
@@ -500,13 +502,13 @@ const CHARS={
   guestC:  {shirt:0x54b87a,dress:0x54b87a,skin:0xf1c9a5,hair:0x8a5a2a,curly:true},
   guestD:  {shirt:0x8a68c8,pants:0x38304a,skin:0xd9a97f,hair:0x101010},
   guestE:  {shirt:0xd4b23f,dress:0xd4b23f,skin:0xf1c9a5,hair:0x2a1a10,curly:true},
-  uncle:   {shirt:0x9a4a3a,pants:0x4a3a2a,skin:0xf1c9a5,hair:0x9a9aa2},
+  uncle:   {shirt:0x9a4a3a,pants:0x4a3a2a,skin:0xf1c9a5,hair:0x9a9aa2,mustache:true},
   tech:    {shirt:0xd97a1a,pants:0x33343c,skin:0xf1c9a5,hair:0x2a1a10,hat:'cap',hatCol:0x555a64},
-  bride:   {shirt:0xf5f0ea,dress:0xf5f0ea,skin:0xf1c9a5,hair:0xd9a24a,curly:true},
+  bride:   {shirt:0xf5f0ea,dress:0xf5f0ea,gown:true,veil:true,skin:0xf1c9a5,hair:0xd9a24a,curly:true},
   groom:   {shirt:0x14141a,pants:0x14141a,vest:true,bow:true,skin:0xf1c9a5,hair:0x2a1a10},
   // minigra 3: wesele polsko-brytyjskie
-  granny:  {shirt:0x7a4a8a,dress:0x7a4a8a,skin:0xf1c9a5,hair:0xc8c8d0,curly:true},
-  father:  {shirt:0x2a2a34,pants:0x2a2a34,vest:true,skin:0xf1c9a5,hair:0x9a9aa2},
+  granny:  {shirt:0x7a4a8a,dress:0x7a4a8a,sleeve:true,short:true,glasses:true,skin:0xf1c9a5,hair:0xc8c8d0,curly:true},
+  father:  {shirt:0x2a2a34,pants:0x2a2a34,vest:true,glasses:true,skin:0xf1c9a5,hair:0x9a9aa2},
   bestman: {shirt:0x5a5e6a,pants:0x4a4e58,vest:true,skin:0xf6d2b4,hair:0xc8642a},
   brit1:   {shirt:0x4a6a3a,pants:0x3a3a40,skin:0xf6d2b4,hair:0xc8642a},
   brit2:   {shirt:0x2a3a7a,dress:0x2a3a7a,skin:0xf6d2b4,hair:0xe8d27a,curly:true},
@@ -718,33 +720,81 @@ function outlinePass(d,W,H){ const T=128, OR=0x12,OG=0x10,OB=0x18, src=new Uint8
     if(x>0&&src[i-1])edge=true; else if(x<W-1&&src[i+1])edge=true; else if(y>0&&src[i-W])edge=true; else if(y<H-1&&src[i+W])edge=true;
     if(edge){ const o=i*4; d[o]=OR; d[o+1]=OG; d[o+2]=OB; d[o+3]=255; } } }
 
-function drawChar(P,o,back){
-  // siatka 22x34 (źródło ×2 w pipeline), stopy przy y=32, origin (0.5,1)
-  const skin=o.skin||0xf1c9a5, hair=o.hair||0x2a1a10;
-  if(o.dress){ P(7,26,3,4,skin); P(12,26,3,4,skin); P(7,30,3,2,0x1a1a20); P(12,30,3,2,0x1a1a20);   // nogi + pantofle
-    P(6,22,10,3,o.dress); P(5,25,12,3,o.dress); P(4,28,14,2,o.dress); }                             // rozkloszowana sukienka
-  else { P(7,26,3,6,o.pants); P(12,26,3,6,o.pants); }
-  if(o.shoes){ P(6,31,4,1,0x000000); P(12,31,4,1,0x000000); P(7,31,1,1,0x555); } // lakierki
-  P(6,15,10,12,o.shirt);
-  if(o.vest && !back){ P(8,15,6,12,0xffffff); P(10,16,2,10,0xeaeaf0); } // biała kamizelka/koszula
-  P(4,15,2,9,o.shirt); P(16,15,2,9,o.shirt);
-  P(4,23,2,2,skin); P(16,23,2,2,skin);
-  P(9,13,4,2,skin);
-  P(7,6,8,8,skin);
-  if(!back){ P(9,9,1,2,0x20140c); P(12,9,1,2,0x20140c); } // oczy
-  if(o.ponytail){ P(14,7,3,5,hair); P(16,9,2,4,hair); } // kitek z tyłu
-  if(o.curly){
-    P(6,3,10,4,hair); P(5,5,2,4,hair); P(15,5,2,4,hair);
-    P(6,2,3,2,hair); P(10,1,3,2,hair); P(13,2,2,2,hair);
-    if(back){ P(5,4,12,10,hair); P(6,13,8,2,hair); }
-  } else { P(7,4,8,3,hair); if(back) P(7,4,8,9,hair); }
-  if(o.hat==='cap'){ P(6,3,10,3,o.hatCol||0x2b6cff); P(4,5,6,1,o.hatCol||0x2b6cff); }
-  if(o.hat==='top'){ P(6,4,10,2,0x000000); P(6,-1,10,6,0x0a0a0a); P(6,3,10,1,0x222222); } // cylinder
-  if(o.bow){ P(9,15,4,2,0xffffff); P(10,14,2,1,0xffffff); } // biała muszka
-  if(o.prop==='camera'){ P(2,16,5,4,0x111111); P(3,17,2,2,C.sky); }
-  if(o.prop==='cam'){ P(15,13,7,4,0x222222); P(20,14,2,2,0x111111); }
-  if(o.prop==='tray'){ P(2,19,6,2,0xcfcfcf); P(3,17,1,2,0x888888); P(6,17,1,2,0x888888); }
-  if(o.prop==='booth'){ P(1,14,5,8,0x7a3cc0); P(2,15,3,3,0xffffff); }
+// siatka 22x34, stopy przy y=32; po = poza (POSES): ll/rl nogi [dx,uniesienie], la/ra ręce, dy/lean tułów
+function _mul(c,k){ return (_clamp(Math.round(((c>>16)&255)*k))<<16)|(_clamp(Math.round(((c>>8)&255)*k))<<8)|_clamp(Math.round((c&255)*k)); }
+const POSES=(()=>{
+  const w=[{ll:[1.5,0],rl:[-1.5,1],la:'b',ra:'f'},{rl:[0,2],dy:-0.5},{ll:[-1.5,1],rl:[1.5,0],la:'f',ra:'b'},{ll:[0,2],dy:-0.5}];
+  const P={ i:{}, b:{blink:1},
+    d0:{lean:1,la:'hip',ra:'point',rl:[1.5,0],smile:1}, d1:{lean:-1,la:'point',ra:'hip',ll:[-1.5,0],smile:1},      // disco
+    h0:{dy:-1,la:'up',ra:'up',ll:[-1,0],rl:[1,0],smile:1}, h1:{dy:1,la:'out',ra:'out',ll:[-1,0],rl:[1,0],smile:1}, // hype
+    r0:{lean:0.5,la:'fwd',ra:'fwd',rl:[0,1]}, r1:{lean:-0.5,la:'fwd',ra:'fwd',ll:[0,1]},                          // wolny
+    k0:{la:'f',ra:'b',ll:[-1,0]}, k1:{dy:0.5,la:'b',ra:'f',rl:[1,0]},                                               // chill
+    y:{dy:-0.5,la:'up',ra:'up',smile:1}, z:{la:'clap',ra:'clap',smile:1},                                           // owacje
+    ci:{la:'up',ra:'up'} };                                                                                          // niesie sprzęt
+  w.forEach((p,i)=>{ P['w'+i]=p; P['c'+i]=Object.assign({},p,{la:'up',ra:'up'}); });
+  return P; })();
+const DANCE={disco:'d',hype:'h',romantic:'r',chill:'k',loadin:'k'};
+function drawChar(P,o,back,po){
+  po=po||{}; const dy=po.dy||0, lean=po.lean||0, skin=o.skin||0xf1c9a5, hair=o.hair||0x2a1a10, hairL=_mul(hair,1.35), skinD=_mul(skin,0.8), top=o.shirt, topD=_mul(top,0.76), topL=_mul(top,1.18);
+  const B=(x,y,w,h,c,a)=>P(x+lean,y+dy,w,h,c,a);
+  // nogi
+  const gown=o.dress&&o.gown, legC=o.dress?skin:o.pants, shoe=o.dress?_mul(o.dress,0.55):0x101014;
+  const leg=(x,l,far)=>{ const dx=l[0], bot=31-l[1], c=far?_mul(legC,0.8):legC;
+    P(x+dx*0.5,25+dy,3,4,c); P(x+dx,28+dy*0.5,3,bot-28-dy*0.5,c); P(x+dx,bot-0.5,3.5,1.5,shoe); if(o.shoes) P(x+dx+2,bot-0.5,1,0.5,0x9a9aa8); };
+  leg(7,po.ll||[0,0],true); leg(12,po.rl||[0,0],false);
+  // ręce
+  const arm=(s,p)=>{ const x=s<0?4:16, c=s<0?topD:top, slv=o.dress&&!o.sleeve, u=slv?skin:c, h=(a,b)=>B(a,b,2,2,skin);   // sukienki: krótki rękaw
+    if(p==='up'){ B(x,11,2,6,c); B(x+s*0.5,6,2,5,u); h(x+s*0.5,4); }
+    else if(p==='out'){ B(x,15,2,3,c); B(s<0?0.5:16.5,14.5,5,2,u); h(s<0?-1:21,14.5); }
+    else if(p==='point'){ B(x,13,2,4,c); B(x+s*1.5,10.5,2,3.5,u); B(x+s*2.5,8,2,3.5,u); h(x+s*3.5,6); }
+    else if(p==='hip'){ B(x,15,2,3,c); B(x+s*1.5,17.5,2,3,u); B(x,20,2,1.5,u); h(x-s*1,21); }
+    else if(p==='fwd'){ B(x,15,2,4,c); B(s<0?5:12,18.5,5,2,u); h(s<0?9:11,18.5); }
+    else if(p==='clap'){ B(x,15,2,3.5,c); B(s<0?6:12.5,17,3.5,2,u); h(s<0?9:11,15.5); }
+    else { const k=p==='f'?1:p==='b'?-1:0; B(x,15,2,4,c); B(x+k*0.7,19,2,4,u); h(x+k*1.4,23); } };
+  const front=p=>p==='fwd'||p==='clap';
+  if(back||!front(po.la)) arm(-1,po.la); if(back||!front(po.ra)) arm(1,po.ra);
+  // tułów
+  B(6,15,10,o.dress?8:10.5,top); B(6.5,14.5,9,1,topL); B(14,15.5,2,o.dress?7.5:10,topD);
+  if(o.dress){ const sw=(po.ll||[0])[0]*0.4, d=o.dress;
+    B(6.5,21,9,1,_mul(d,0.7));
+    P(6+lean,22+dy,10,3,d); P(5+sw,25+dy*0.5,12,gown?3:2.5,d); P(4+sw,27.5,14,gown?2:1.5,d); if(gown) P(3+sw,29.5,16,2.5,d);
+    const hem=gown?31.5:28.5; P(4+sw,hem,14,0.5,_mul(d,0.78)); P(8+sw,24,0.5,hem-24,_mul(d,0.82)); P(13+sw,24,0.5,hem-24,_mul(d,0.82)); P(6+sw,24,0.5,hem-24,_mul(d,1.15));
+    if(!back){ B(9,14.5,4,1,skin); B(9.5,15.5,3,0.5,skinD); } }
+  else { B(6,25,10,1,_mul(o.pants,0.6)); B(10.5,25,1.5,1,0xb9952f);
+    if(o.vest&&!back){ B(8,15,6,10,0xffffff); B(10,16.5,2,8,0xe2e2ea); B(10.7,18,0.5,0.5,0x333344); B(10.7,20.5,0.5,0.5,0x333344); B(10.7,23,0.5,0.5,0x333344);
+      B(7.5,15,1,5,_mul(top,1.9)); B(13.5,15,1,5,_mul(top,1.9)); if(!o.bow) B(10.5,15.5,1,5,0x8a2a3a); }
+    else if(!back){ B(8.5,14.5,2,1.5,topL); B(11.5,14.5,2,1.5,topL); for(let y=17;y<25;y+=2.5) B(10.8,y,0.5,0.5,topD); }
+    if(back&&o.vest){ B(6.5,25,3.5,4,top); B(12,25,3.5,4,top); } }   // poły fraka
+  // głowa
+  B(9,13,4,2,skinD); B(7,6,8,7.5,skin); B(7.5,13,7,0.5,skinD); B(6.5,9,0.5,2,skinD); B(15,9,0.5,2,skin); B(14,6.5,1,6.5,skinD,0.45);
+  if(!back){
+    if(po.blink){ B(9,10.2,1.5,0.5,0x20140c); B(12.5,10.2,1.5,0.5,0x20140c); }
+    else [9,12.5].forEach(x=>{ B(x,9,1.5,2,0xffffff); B(x+0.5,9,1,2,0x20140c); B(x+0.5,9,0.5,0.5,0xffffff); });
+    B(9,8,1.5,0.5,_mul(hair,0.8)); B(12.5,8,1.5,0.5,_mul(hair,0.8)); B(11.3,10.8,1,0.8,skinD);
+    if(po.smile){ B(10,12,3.5,1,0x7a2a2a); B(10.5,12,2.5,0.5,0xffffff); } else B(10.3,12.2,2.5,0.5,0xa8584a);
+    if(o.dress){ B(8,11.3,1.2,0.8,0xe8788a,0.55); B(13.2,11.3,1.2,0.8,0xe8788a,0.55); }
+    if(o.mustache) B(9.5,11.6,4.5,0.8,hair);
+    if(o.glasses){ [8.5,12].forEach(x=>{ B(x,8.7,2.5,0.4,0x3a3a44); B(x,11,2.5,0.4,0x3a3a44); }); B(11,9.6,1,0.4,0x3a3a44); } }
+  // włosy
+  if(o.ponytail){ B(14.5,7,2.5,5,hair); B(16,9,2,4,hair); B(16.5,9,0.5,3,hairL); }
+  if(o.curly){ B(6,3,10,4,hair); B(5,5,2,4,hair); B(15,5,2,4,hair); B(6,2,3,2,hair); B(10,1.5,3,2,hair); B(13,2,2,2,hair);
+    if(o.dress&&!o.short){ B(5,8,2,6,hair); B(15,8,2,6,hair); }
+    [[7,3],[10.5,2.5],[13.5,3.5],[5.5,6],[9,4.5]].forEach(([x,y])=>B(x,y,1.5,0.6,hairL));
+    if(back){ B(5,4,12,10,hair); B(6,13,10,1.5,hair); [[7,6],[11,7],[8.5,10],[13,10.5]].forEach(([x,y])=>B(x,y,2,0.6,hairL)); } }
+  else { B(7,3.5,8,3,hair); B(6.5,4.5,1,4,hair); B(14.5,4.5,1,3.5,hair); B(8,4,4,0.6,hairL); if(!back) B(7.5,6.5,4,0.8,hair);
+    if(o.dress){ B(6,5,1.5,9,hair); B(14.5,5,1.5,9,hair); }
+    if(back){ B(7,4,8,o.dress?11:8,hair); B(8.5,5.5,4,0.6,hairL); } }
+  if(o.veil){ B(6,2.5,10,1,0xffffff); B(8,1.5,1,1,0xffd1e0); B(10.5,1.2,1,1,0xffffff); B(13,1.5,1,1,0xffd1e0); if(back) B(5.5,3.5,11,17,0xffffff,0.8); else { B(5,4,1.5,14,0xffffff,0.85); B(15.5,4,1.5,14,0xffffff,0.85); } }
+  if(o.hat==='cap'){ const c=o.hatCol||0x2b6cff; B(6.5,2.5,9,3.5,c); B(7.5,2.5,4,0.6,_mul(c,1.4)); if(!back) B(11,5.5,7,1,_mul(c,0.75)); }
+  if(o.hat==='top'){ B(5,4,12,1.5,0x050508); B(6.5,-1.5,9,6,0x111116); B(6.5,2.7,9,1.3,0x5a1a2a); B(7.5,-1,1,3.5,0x4a4a58); }
+  if(o.bow&&!back){ B(9,14.5,1.8,2,0xffffff); B(11.7,14.5,1.8,2,0xffffff); B(10.7,15,1,1,0xc8c8d4); }
+  if(!back&&front(po.la)) arm(-1,po.la); if(!back&&front(po.ra)) arm(1,po.ra);
+  // rekwizyty (nie przy uniesionych rękach)
+  if(!po.la||po.la==='b'||po.la==='f'){
+    if(o.prop==='camera'){ B(8,17,7,4.5,0x15151a); B(10,17.5,3,3,0x3a3a46); B(10.7,18.2,1.6,1.6,C.sky); B(8.5,16.3,2,0.8,0x2a2a32); }
+    if(o.prop==='cam'){ B(15,12,7,4.5,0x222228); B(20.5,13,1.5,2.5,0x55606a); B(16,13,1,1,0xff5252); }
+    if(o.prop==='tray'){ B(1,21,7,1,0xe0e0e8); B(1,22,7,0.5,0x8a8a94); B(2.5,18,1.5,3,0xbfe3ff,0.9); B(5.2,18,1.5,3,0xffd98a,0.9); }
+    if(o.prop==='booth'){ B(1,14,5,8,0x7a3cc0); B(2,15,3,3,0xffffff); B(2,19,3,0.6,0xc8a8f0); } }
 }
 
 function drawItem(P,key){
@@ -884,6 +934,8 @@ const ICONS={
   mute:["....W.......","...WW.......","WWWgW.R...R.","WggggW.R.R..","WggggW..R...","WggggW.R.R..","WWWgW.R...R.","...WW.......","....W.......","............","............","............"],
   wave:["..S.S.S.....",".S.S.S.S....",".S.S.S.S.S..",".SSSSSSS.S..",".SSSSSSSSS..","SSSSSSSSS...",".SSSSSSSS...","..SSSSSS....","...SSSS.....","............","............","............"],
   couple:["..KK....YY..","..SS....SS..",".KKKK..WWWW.",".KWKK..WWWW.",".KKKK.WWWWWW",".KKKK.WWWWWW","..KK..WWWWWW","..KK...S..S.","..KK........","............","............","............"],
+  disco:["....gggg....","..ggWWggVV..",".gWWggVVggg.",".gWggCCggPg.","gggCCggPPggg","gCCggWWggVVg","gCggPPggWWgg","ggPPggCCggg.",".gPggVVggCg.",".ggVVggWWgg.","..gggCCggg..","....gggg...."],
+  chill:["............","..CC....CC..",".CCCC..CCCC.","CC..CCCC..CC","C....CC....C","............","..BB....BB..",".BBBB..BBBB.","BB..BBBB..BB","B....BB....B","............","............"],
   thumbdown:null
 };
 ICONS.thumbdown=ICONS.thumb.slice().reverse();
@@ -942,7 +994,15 @@ function genAssets(scene){
   mkFloor('floorOut',  (ctx,W,H)=>floorTile(ctx,W,H,0x2a2c33,0x202228,true, 1));
   // postacie (konfiguracja w CHARS na poziomie modułu — łatwa do strojenia)
   const cOpt={shade:{top:0.08,bot:0.12},rim:true};
-  Object.keys(CHARS).forEach(k=>{ mk(k,22,34,P=>drawChar(P,CHARS[k],false),cOpt); mk(k+'_b',22,34,P=>drawChar(P,CHARS[k],true),cOpt); });
+  // arkusz na postać: kolumny = pozy (POSES), wiersze = przód / tył; pierwsza klatka to spokojne stanie
+  { const CW=26*PXF+2*MARGIN, CH=38*PXF+2*MARGIN, tmp=document.createElement('canvas'); tmp.width=CW; tmp.height=CH; const tc=tmp.getContext('2d',{willReadFrequently:true}), names=Object.keys(POSES);
+    const P=(x,y,w,h,col,a)=>{ const X=Math.round((x+2)*PXF+MARGIN), Y=Math.round((y+4)*PXF+MARGIN); tc.fillStyle=_rgba(col,a); tc.fillRect(X,Y,Math.max(1,Math.round((x+2+w)*PXF+MARGIN)-X),Math.max(1,Math.round((y+4+h)*PXF+MARGIN)-Y)); };
+    Object.keys(CHARS).forEach(k=>{ const ct=scene.textures.createCanvas(k,CW*names.length,CH*2), sc=ct.getContext();
+      [false,true].forEach((back,r)=>names.forEach((n,i)=>{ if(n[0]==='c'&&!k.startsWith('karol')) return;
+        tc.clearRect(0,0,CW,CH); drawChar(P,CHARS[k],back,POSES[n]);
+        const img=tc.getImageData(0,0,CW,CH); shadePass(img.data,CW,CH,cOpt.shade); rimPass(img.data,CW,CH); outlinePass(img.data,CW,CH); tc.putImageData(img,0,0);
+        sc.drawImage(tmp,i*CW,r*CH); ct.add(n+(back?'_':''),0,i*CW,r*CH,CW,CH); }));
+      ct.refresh(); }); }
   // przedmioty
   const iOpt={rim:true};
   ['bag','bagEmpty','djtable','console','laptop','dmx','speaker','spkstand','light','lightstand','outlet','screen','car','cablecoil']
@@ -960,111 +1020,294 @@ function genAssets(scene){
     .forEach(k=>mk(k,22,34,P=>drawGarment(P,k),{shade:{top:0.06,bot:0.10},rim:true}));
   ['g_pants','g_shirt','g_suspenders','g_vest','g_shoes','g_bowtie','g_coat','g_tophat']
     .forEach(k=>mk('gi_'+k,20,20,P=>drawGarmentIcon(P,k),{shade:{top:0.05,bot:0.08}}));
-  // miękka poświata (legacy graphics, bez obrysu)
-  const g=scene.make.graphics({x:0,y:0,add:false});
-  for(let r=32;r>0;r-=2){ g.fillStyle(0xffffff,0.06); g.fillCircle(32,32,r); } g.generateTexture('soft',64,64); g.destroy();
+  // białe nutki do barwienia (z ikon) + tekstury światła i cząsteczek
+  [['note1','note'],['note2','notes']].forEach(([k,ic])=>mk(k,12,12,P=>ICONS[ic].forEach((row,y)=>row.split('').forEach((ch,x)=>{ if(ch!=='.') P(x,y,1,1,0xffffff); })),{noShade:true}));
+  genFx(scene);
 }
 
 /* ===========================================================================
-   RENDER SALI (pałac) — współdzielony przez minigry 1 i 2
+   JAKOŚĆ I KAMERA — gra liczy w układzie GW×GH, a rysuje w GW*K × GH*K pikseli
+   poziomy: 2 = pełny, 1 = telefon, 0 = słaby sprzęt; ?q=0|1|2 wymusza poziom
 =========================================================================== */
-function drawPalaceRoom(scene,opts){
-    const g=scene.add.graphics().setDepth(-99000);
-    // podłoga — kafle parkietu (jodełka: floorWood/floorWoodB = przeciwne kierunki desek)
-    for(let gx=0;gx<RW;gx++) for(let gy=-3;gy<RH;gy++){
-      const inside = gy>=0, outDoor = gy<0 && gx>=4 && gx<=7;
-      if(gy<0 && !outDoor) continue;
-      const p=iso(gx,gy,0);
-      const key = inside ? ((gx+gy)%2===0?'floorWood':'floorWoodB') : 'floorOut';
-      scene.add.image(p.x,p.y,key).setOrigin(0.5,0.5).setDepth(-100000);
-    }
+const Q={level:IS_MOBILE?1:2, K:1, fixed:false};
+try{ const q=new URLSearchParams(location.search).get('q'); if(/^[012]$/.test(q||'')){ Q.level=+q; Q.fixed=true; } }catch(e){}
+function wantK(){ const c=document.getElementById('game-container'), w=((c&&c.clientWidth)||GW)*(window.devicePixelRatio||1)/GW;
+  return Math.max(1,Math.min([1,1.5,2][Q.level],Math.ceil(w*2)/2)); }
+Q.K=wantK();
+function view(scene){ scene.cameras.main.setOrigin(0,0).setZoom(Q.K); }
+function setQuality(game,l){ Q.level=l; Q.K=wantK();
+  const live=game.scene.getScenes(false).filter(s=>s.sys.isActive()||s.sys.isPaused());
+  live.forEach(endCine); game.scale.setGameSize(GW*Q.K,GH*Q.K); game.scale.getParentBounds(); game.scale.refresh(); live.forEach(view); }
+// spadek płynności → niższy poziom; jeśli to nic nie dało (np. przeglądarka sama dławi klatki), wraca i już nie próbuje
+function watchFps(game){ let last=performance.now(),n=0,t=0,bad=0,before=0,lock=Q.fixed;
+  game.events.on('step',()=>{ const now=performance.now(), d=now-last; last=now;
+    if(lock) return; if(document.hidden||d>250||!game.scene.getScenes(true).some(s=>s.fx)){ n=t=0; return; }
+    n++; t+=d; if(t<3000) return; const fps=n*1000/t; n=t=0;
+    if(before){ const helped=fps>before*1.1; before=0; if(!helped){ setQuality(game,Q.level+1); lock=true; return; } }
+    if(fps>=42){ bad=0; return; }
+    if(++bad>=2&&Q.level>0){ bad=0; before=fps; setQuality(game,Q.level-1); } }); }
+
+/* ---- fabryki: każdy tekst ostry i jedną czcionką, każda postać (CHARS) z animacją i cieniem ---- */
+const FONT="Nunito,'Segoe UI',system-ui,sans-serif";
+const SHADOW={djtable:[108,34],spkstand:[40,16],lightstand:[34,14],micstand:[26,11],rtable:[74,28],flowerstand:[30,13],car:[170,46],screen:[64,18],cake:[46,18]};   // cienie mebli
+(()=>{ const F=Phaser.GameObjects.GameObjectFactory.prototype, text0=F.text, image0=F.image;
+  F.text=function(x,y,s,st){ const o=text0.call(this,x,y,s,Object.assign({fontFamily:FONT,resolution:Math.max(Q.K,1.5)},st)); const lin=()=>o.texture.setFilter(Phaser.Textures.FilterMode.LINEAR), up=o.updateText; lin();
+    o.updateText=function(){ up.call(o); lin(); return o; }; return o; };   // Phaser przy każdym setText wraca do NEAREST
+  F.image=function(x,y,key,fr){ const o=image0.call(this,x,y,key,fr), sc=this.scene, sh=(w,h)=>{ const s=image0.call(sc.add,x,y,'shade').setDepth(-60000).setDisplaySize(w,h); o.once('destroy',()=>s.destroy()); return s; };
+    if(CHARS[key]){ o.an={key,x,y,d:0,mv:0,up:false,f:'',ph:Math.random()*4000|0,shadow:sc.fx?sh(40,17):null}; fxStart(sc); sc._chars.push(o); }
+    else if(sc.fx&&SHADOW[key]) sh(SHADOW[key][0],SHADOW[key][1]);
+    return o; }; })();
+// owacje postaci przez ms
+function cheerFor(list,ms){ list.forEach(s=>{ if(s&&s.an) s.actT=ms; }); }
+
+function charTick(scene,time,dt){ const mood=Audio.getMood(), beat=Audio.beatDur()*1000;
+  scene._chars=scene._chars.filter(s=>s.active);
+  scene._chars.forEach((s,i)=>{ const a=s.an, vx=(s.x-a.x)/dt*1000, vd=s.depth-a.d, vy=s.y-a.y;
+    if(Math.abs(vx)>5){ a.mv=time+130; a.up=vd!==0?vd<0:vy<0; } a.x=s.x; a.y=s.y; a.d=s.depth;
+    if(s.actT>0) s.actT-=dt;
+    const walk=s.moving!=null?s.moving:time<a.mv, back=s.back!=null?s.back:(walk&&a.up); let f;
+    if(walk) f=(s.carry?'c':'w')+((time/110|0)%4);
+    else if(s.carry) f='ci';
+    else if(s.actT>0) f=((time+a.ph)/170|0)%2?'y':'z';
+    else if(s.mode==='dance'){ const m=s.style||mood; f=DANCE[m]+((((time/(m==='romantic'?beat*2:beat))|0)+i)%2); }
+    else f=(time+a.ph)%3600<130?'b':'i';
+    if(back) f+='_';
+    const id=a.key+f; if(id!==a.f){ a.f=id; s.setTexture(a.key,f); }
+    if(a.shadow) a.shadow.setPosition(s.x,s.y-1).setVisible(s.visible).setAlpha(s.alpha*0.9); }); }
+
+/* ---- pula cząsteczek: iskry, konfetti, płatki, nutki — obrazki wracają do puli zamiast być tworzone od nowa ---- */
+function part(scene,key,x,y,o){ if(!scene.sys.isActive()&&!scene.sys.isPaused()) return; fxStart(scene);
+  let p=scene._free.pop(); if(!p) p={img:scene.add.image(0,0,key)};
+  p.img.setTexture(key).setPosition(x,y).setDepth(o.depth||96500).setTint(o.tint==null?0xffffff:o.tint).setAlpha(o.alpha==null?1:o.alpha).setScale(o.scale||1).setAngle(o.angle||0).setVisible(true).setBlendMode(o.add?'ADD':'NORMAL');
+  p.vx=o.vx||0; p.vy=o.vy||0; p.g=o.g||0; p.drag=o.drag||0; p.spin=o.spin||0; p.t=0; p.life=o.life||600; p.a=p.img.alpha; p.s=p.img.scaleX; p.end=o.end==null?1:o.end; p.flip=o.flip||0;
+  scene._parts.push(p); }
+function partTick(scene,dt){ const k=dt/1000; let live=0; const ps=scene._parts;
+  for(const p of ps){ p.t+=dt; const im=p.img; if(p.t>=p.life){ im.setVisible(false); scene._free.push(p); continue; }
+    const q=p.t/p.life, dr=Math.exp(-p.drag*k); p.vx*=dr; p.vy=p.vy*dr+p.g*k; im.x+=p.vx*k; im.y+=p.vy*k; im.angle+=p.spin*k;
+    const s=p.s*(1+(p.end-1)*q); im.setScale(p.flip?s*Math.cos(p.t*p.flip):s,s); im.setAlpha(p.a*Math.min(1,(1-q)*2.2)); ps[live++]=p; }
+  ps.length=live; }
+function burst(scene,x,y,col,n){ const d=scene.modalOpen?97060:96500; n=n||12;
+  for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, v=Phaser.Math.Between(60,190); part(scene,'dot',x,y,{tint:col,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,g:220,drag:2.2,scale:Phaser.Math.FloatBetween(0.3,0.6),end:0.2,life:Phaser.Math.Between(380,700),depth:d}); }
+  part(scene,'dot',x,y,{alpha:0.7,scale:1.4,end:2.8,life:240,depth:d-1}); }
+function noteFx(scene,x,y,col){ part(scene,Math.random()<0.5?'note1':'note2',x+Phaser.Math.Between(-8,8),y,{tint:col,vx:Phaser.Math.Between(-16,16),vy:-Phaser.Math.Between(50,75),life:1300,scale:Phaser.Math.FloatBetween(0.6,0.9),depth:95500}); }
+const PARTY=[C.gold,0xff2e8b,0x33e0ff,0x46d67a,0xffffff,0x9b5cff];
+function confetti(scene,n){ n=Math.round((n||90)*[0.35,0.6,1][Q.level]);
+  for(let i=0;i<n;i++){ const L=i%2; part(scene,'conf',L?170:1030,350,{tint:PARTY[i%6],vx:(L?1:-1)*Phaser.Math.Between(60,560),vy:-Phaser.Math.Between(260,620),g:430,drag:0.9,spin:Phaser.Math.Between(-420,420),flip:Phaser.Math.FloatBetween(0.005,0.012),life:Phaser.Math.Between(2200,3600),depth:96600}); } }
+function petals(scene,x,y,n){ n=Math.round(n*[0.4,0.7,1][Q.level]);
+  for(let i=0;i<n;i++) part(scene,'petal',x+Phaser.Math.Between(-130,130),y-Phaser.Math.Between(90,240),{tint:[0xffb3c8,0xffffff,0xff8fb3][i%3],vx:Phaser.Math.Between(-18,18),vy:Phaser.Math.Between(25,55),spin:Phaser.Math.Between(-120,120),flip:0.004,life:Phaser.Math.Between(2600,4600),depth:96100}); }
+
+/* ---- światła sceniczne: ruchome snopy + plamy na parkiecie + drobinki kuli dyskotekowej ---- */
+function addLamp(scene,s,on){ const p=iso(s.gx,s.gy,s.z+11), add=(k,d)=>scene.add.image(p.x,p.y,k).setDepth(d).setBlendMode('ADD');
+  const f={id:s.id,x:p.x,y:p.y,on:!!on,pow:on?1:0,col:0xffe9a0,to:0xffe9a0,n:scene.fx.lamps.length, glow:add('soft',50012), beam:add('beam',50010).setOrigin(0.5,0), pool:add('pool',50011)};
+  scene.fx.lamps.push(f); return f; }
+// zmiana barw co „delay" ms; colors() zwraca aktualną paletę
+function lampShow(scene,delay,colors){ let k=0; return scene.time.addEvent({delay,loop:true,callback:()=>{ k++; const pal=colors(); scene.fx.lamps.forEach((f,j)=>{ f.to=pal[(k+j)%pal.length]; }); }}); }
+function _lerpCol(a,b,q){ const m=s=>Math.round(((a>>s)&255)+(((b>>s)&255)-((a>>s)&255))*q); return (m(16)<<16)|(m(8)<<8)|m(0); }
+function lightTick(scene,time,dt){ const fx=scene.fx, mood=Audio.getMood(), fast=mood==='hype'?1.7:mood==='disco'?1.2:0.45;
+  fx.sweep+=dt/1000*fast; const lit=Q.level>0;
+  fx.lamps.forEach(f=>{ f.pow+=((f.on?1:0)-f.pow)*Math.min(1,dt/300); f.col=_lerpCol(f.col,f.to,Math.min(1,dt/160));
+    const a=fx.sweep*0.8+f.n*Math.PI, g=iso(6+Math.sin(a)*2.6,4.3+Math.cos(a*0.7)*1.7,0), dx=g.x-f.x, dy=g.y-f.y, len=Math.hypot(dx,dy);
+    f.glow.setTint(f.col).setAlpha(0.22+0.5*f.pow).setScale(0.9+0.7*f.pow);
+    f.beam.setVisible(lit&&f.pow>0.02).setTint(f.col).setRotation(Math.atan2(dy,dx)-Math.PI/2).setScale(1.5,len/256).setAlpha(0.65*f.pow);
+    f.pool.setVisible(f.pow>0.02).setTint(f.col).setPosition(g.x,g.y).setScale(1.5).setAlpha(0.42*f.pow); });
+  const party=fx.lamps.some(f=>f.on)&&(mood==='disco'||mood==='hype'), n=party?[0,9,18][Q.level]:0;
+  fx.ball+=((party?1:0)-fx.ball)*Math.min(1,dt/500);
+  fx.dots.forEach((d,i)=>{ d.setVisible(i<n||(fx.ball>0.02&&lit)); if(!d.visible) return; const a=i*2.399+fx.sweep*0.35, r=0.3+0.7*((i*0.618)%1);
+    d.setPosition(600+Math.cos(a)*r*330,352+Math.sin(a)*r*135).setAlpha(fx.ball*(0.35+0.3*Math.sin(fx.sweep*3+i))); }); }
+
+/* ---- ujęcia filmowe: zbliżenie sali przy nieruchomym HUD (druga kamera tylko na czas ujęcia) ---- */
+const CALM=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+function cine(scene,x,y,zoom,dur){ if(CALM||scene.modalOpen) return; endCine(scene);
+  const ui=scene.cameras.add(0,0,GW*Q.K,GH*Q.K).setOrigin(0,0).setZoom(Q.K); scene._cine={ui,x,y,zoom,dur,t:0}; cineTick(scene,0); }
+function endCine(scene){ const c=scene._cine; if(!c) return; scene._cine=null; scene.cameras.remove(c.ui); scene.children.list.forEach(o=>{ o.cameraFilter=0; }); scene.cameras.main.setZoom(Q.K).setScroll(0,0); }
+function cineTick(scene,dt){ const c=scene._cine; if(!c) return; c.t+=dt; if(c.t>=c.dur||scene.modalOpen){ endCine(scene); return; }
+  const e=q=>q*q*(3-2*q), k=e(Math.min(1,c.t/800))*e(Math.min(1,(c.dur-c.t)/800)), z=1+(c.zoom-1)*k, w=GW/z, h=GH/z, m=scene.cameras.main;
+  m.setZoom(Q.K*z).setScroll(Phaser.Math.Clamp(c.x-w/2,0,GW-w),Phaser.Math.Clamp(c.y-h/2,0,GH-h));
+  scene.children.list.forEach(o=>{ const d=o.depth, hud=(d>=89000&&d<=95001&&o!==scene.promptText)||(d>=97000&&d<97060)||d>=97500; o.cameraFilter=o.type==='Container'&&d===96000?m.id|c.ui.id:hud?m.id:c.ui.id; }); }   // dymki grup znikają na czas ujęcia
+// przygaszenie sali i reflektor podążający za obiektem
+function spotlight(scene,pos,dur){ const dim=scene.add.rectangle(GW/2,GH/2,GW,GH,0x05030f,1).setAlpha(0).setDepth(49995), sp=scene.add.image(0,0,'pool').setBlendMode('ADD').setTint(0xfff0c8).setScale(1.5).setAlpha(0).setDepth(50015);
+  const st={k:0}; scene.tweens.add({targets:st,k:1,duration:350,yoyo:true,hold:Math.max(0,dur-700),onUpdate:()=>{ const p=pos(); if(p) sp.setPosition(p.x,p.y); dim.setAlpha(st.k*0.45); sp.setAlpha(st.k*0.75); },onComplete:()=>{ dim.destroy(); sp.destroy(); }}); }
+
+// jeden takt grafiki na scenę
+function fxStart(scene){ if(scene._fxOn) return; scene._fxOn=true; scene._chars=[]; scene._parts=[]; scene._free=[];
+  const tick=(time,delta)=>{ const dt=Math.min(100,Math.max(1,delta)); charTick(scene,time,dt); partTick(scene,dt); if(scene.fx) lightTick(scene,time,dt); cineTick(scene,dt); };
+  scene.events.on('postupdate',tick);
+  scene.events.once('shutdown',()=>{ scene.congaUsed=scene._trainTipped=false; scene._congaPulse=scene._lastPhase=null; scene.events.off('postupdate',tick); scene._fxOn=false; scene._chars=[]; scene._parts=[]; scene._free=[]; scene._cine=null; scene.fx=null; }); }
+
+/* ---- rysowanie na canvasie z nazwami metod Phaser.Graphics ---- */
+function canvasG(ctx){ let fill='#000', line='#000', lw=1; const g={
+  fillStyle(c,a){ fill=_rgba(c,a); return g; }, lineStyle(w,c,a){ lw=w; line=_rgba(c,a); return g; },
+  fillRect(x,y,w,h){ ctx.fillStyle=fill; ctx.fillRect(x,y,w,h); }, beginPath(){ ctx.beginPath(); }, moveTo(x,y){ ctx.moveTo(x,y); }, lineTo(x,y){ ctx.lineTo(x,y); }, closePath(){ ctx.closePath(); },
+  fillPath(){ ctx.fillStyle=fill; ctx.fill(); }, strokePath(){ ctx.strokeStyle=line; ctx.lineWidth=lw; ctx.stroke(); },
+  lineBetween(a,b,c,d){ ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); g.strokePath(); },
+  fillCircle(x,y,r){ g.fillEllipse(x,y,r*2,r*2); }, fillEllipse(x,y,w,h){ ctx.beginPath(); ctx.ellipse(x,y,w/2,h/2,0,0,Math.PI*2); g.fillPath(); },
+  fillTriangle(a,b,c,d,e,f){ ctx.beginPath(); ctx.moveTo(a,b); ctx.lineTo(c,d); ctx.lineTo(e,f); ctx.closePath(); g.fillPath(); },
+  poly(pts,c,a){ g.fillStyle(c,a); ctx.beginPath(); pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); g.fillPath(); },
+  glow(x,y,r,sq,col,a){ ctx.save(); ctx.translate(x,y); ctx.scale(1,sq); const q=ctx.createRadialGradient(0,0,0,0,0,r); q.addColorStop(0,_rgba(col,a)); q.addColorStop(0.5,_rgba(col,a*0.4)); q.addColorStop(1,_rgba(col,0)); ctx.fillStyle=q; ctx.fillRect(-r,-r,2*r,2*r); ctx.restore(); } };
+  return g; }
+// tekstura w×h (jednostki gry) rysowana raz, w skali S
+function mkTex(scene,key,w,h,S,fn,redraw){ const has=scene.textures.exists(key); if(has&&!redraw) return;
+  const ct=has?scene.textures.get(key):scene.textures.createCanvas(key,Math.ceil(w*S),Math.ceil(h*S)), ctx=ct.getContext();
+  ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation='source-over'; ctx.clearRect(0,0,ct.width,ct.height); ctx.setTransform(S,0,0,S,0,0); ctx.imageSmoothingEnabled=false;
+  fn(ctx,canvasG(ctx)); ctx.setTransform(1,0,0,1,0,0); ct.refresh(); ct.setFilter(Phaser.Textures.FilterMode.LINEAR); }
+function genFx(scene){
+  mkTex(scene,'dot',12,12,2,(c,g)=>{ g.fillStyle(0xffffff,1); g.fillCircle(6,6,5.5); });
+  mkTex(scene,'conf',6,10,1,(c,g)=>{ g.fillStyle(0xffffff,1); g.fillRect(0,0,6,10); });
+  mkTex(scene,'petal',10,8,1,(c,g)=>{ g.fillStyle(0xffffff,1); g.fillEllipse(5,4,9,6); });
+  mkTex(scene,'shade',64,28,1,(c,g)=>g.glow(32,14,32,0.44,0x05030a,0.85));
+  mkTex(scene,'pool',160,72,1,(c,g)=>{ g.glow(80,36,80,0.45,0xffffff,0.9); g.glow(80,36,46,0.45,0xffffff,0.5); });
+  mkTex(scene,'soft',64,64,1,(c,g)=>g.glow(32,32,32,1,0xffffff,0.95));
+  mkTex(scene,'beam',64,256,1,(c)=>{ for(let y=0;y<256;y+=2){ const hw=2.5+y/256*28, a=Math.pow(1-y/262,0.9); const q=c.createLinearGradient(32-hw,0,32+hw,0); q.addColorStop(0,'rgba(255,255,255,0)'); q.addColorStop(0.5,'rgba(255,255,255,'+a+')'); q.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=q; c.fillRect(32-hw,y,hw*2,2); } });
+}
+
+/* ===========================================================================
+   OTOCZENIE — wieczorny ogród dworku (rysowany pikselami 2×2, część tła sali)
+=========================================================================== */
+function drawGarden(ctx,g,lights){ let s=77; const r=()=>{ s=(s*1103515245+12345)&0x7fffffff; return s/0x7fffffff; }, HZ=100, px2=(x,y,c,a,w,h)=>{ g.fillStyle(c,a); g.fillRect(Math.round(x/2)*2,Math.round(y/2)*2,w||2,h||2); };
+  // niebo, gwiazdy, księżyc, linia drzew
+  const sky=ctx.createLinearGradient(0,0,0,HZ); sky.addColorStop(0,'#0a0b22'); sky.addColorStop(0.6,'#251f4a'); sky.addColorStop(1,'#5a3a5e'); ctx.fillStyle=sky; ctx.fillRect(0,0,GW,HZ+4);
+  for(let i=0;i<130;i++) px2(r()*GW,r()*(HZ-22),0xffffff,0.25+r()*0.7);
+  g.glow(1128,62,60,1,0xfff2c8,0.35); g.fillStyle(0xfff4d6,1); g.fillCircle(1128,62,13); g.fillStyle(0xe4d4ac,1); g.fillCircle(1124,59,3); g.fillCircle(1133,66,2);
+  [[30,0x1c1a36,0.05],[20,0x14182a,0.09]].forEach(([h,c,f],k)=>{ for(let x=0;x<GW;x+=2){ const t=h+Math.sin(x*f)*5+Math.sin(x*f*2.7+k*2)*4+r()*3; px2(x,HZ-t,c,1,2,Math.ceil(t/2)*2+4); } });
+  // trawnik w pasy + faktura
+  const lawn=ctx.createLinearGradient(0,HZ,0,GH); lawn.addColorStop(0,'#1d3428'); lawn.addColorStop(0.5,'#24452f'); lawn.addColorStop(1,'#1a3324'); ctx.fillStyle=lawn; ctx.fillRect(0,HZ,GW,GH-HZ);
+  ctx.save(); ctx.beginPath(); ctx.rect(0,HZ,GW,GH-HZ); ctx.clip();
+  for(let k=-14;k<26;k+=2) g.poly([iso(-16,k),iso(30,k),iso(30,k+1),iso(-16,k+1)],0x8fd080,0.05);
+  for(let i=0;i<4200;i++){ const l=r()<0.5; px2(r()*GW,HZ+r()*(GH-HZ),l?0x6fae62:0x0c1c12,l?0.22:0.3); }
+  for(let i=0;i<120;i++) px2(r()*GW,HZ+20+r()*(GH-HZ),[0xffffff,0xffd1e0,0xffe487][i%3],0.55);
+  // żwirowy podjazd
+  const A=iso(3.5,-0.5), B=iso(7.5,-0.5), D=iso(7.5,-12), E=iso(3.5,-12), drive=(c,a,o)=>g.poly([{x:A.x-o,y:A.y-o*0.4},{x:B.x+o,y:B.y+o*0.4},{x:D.x+o,y:D.y+o*0.4},{x:E.x-o,y:E.y-o*0.4}],c,a);
+  drive(0x15201a,0.6,9); drive(0x8a7d6c,1,5); drive(0x55504e,1,0);
+  for(let i=0;i<1500;i++){ const p=iso(3.5+r()*4,-0.5-r()*9); px2(p.x,p.y,[0x7a7470,0x3e3a3c,0x968c80][i%3],0.55); }
+  for(let k=0;k<2;k++) for(let q=0;q<60;q++){ const p=iso(k?6.4:4.7,-0.7-q*0.15); px2(p.x,p.y,0x3a3638,0.35,4,2); }   // koleiny
+  ctx.restore();
+  // drzewa, krzewy, latarnie
+  const blob=(cx,cy,R,cols,sq)=>{ for(let y=-R;y<=R;y+=2) for(let x=-R;x<=R;x+=2){ const d=Math.hypot(x,y/(sq||1))/R+(r()-0.5)*0.22; if(d>1) continue; const l=(-x*0.6-y)/R+(r()-0.5)*0.9; px2(cx+x,cy+y,cols[l>0.55?2:l>-0.25?1:0],1); } };
+  const LEAF=[[0x12291e,0x1f4630,0x34683f],[0x14261f,0x274a2c,0x47743a],[0x1a2430,0x274450,0x3f6a68]];
+  const tree=(x,y,R,k)=>{ const c=LEAF[k%3]; g.glow(x,y+2,R*1.2,0.35,0x050a08,0.8); px2(x-4,y-R,0x2c1f18,1,8,R); px2(x-2,y-R,0x4a3426,1,2,R);
+    blob(x-R*0.45,y-R*1.15,R*0.62,c); blob(x+R*0.5,y-R*1.1,R*0.6,c); blob(x,y-R*1.65,R*0.78,c);
+    for(let i=0;i<R*0.55;i++){ const a=r()*6.28, q=Math.sqrt(r())*R*0.95; lights.push([Math.round(x+Math.cos(a)*q),Math.round(y-R*1.35+Math.sin(a)*q*0.75),1.5]); } };
+  [[40,232,40],[128,190,32],[222,168,28],[322,142,26],[418,128,22],[628,124,20],[716,132,24],[800,126,22],[1172,262,36],[1090,150,24],[1160,392,38],[22,398,42],[92,508,44],[214,570,38],[338,590,30],[968,586,36],[1078,556,42],[1184,560,40]].forEach(([x,y,R],i)=>tree(x,y,R,i));
+  const lamp=(gx,gy)=>{ const p=iso(gx,gy); g.glow(p.x,p.y,70,0.42,0xffd98a,0.4); px2(p.x-1,p.y-40,0x1a1a22,1,3,40); px2(p.x-4,p.y-2,0x1a1a22,1,9,3); px2(p.x-4,p.y-50,0x1a1a22,1,9,2); px2(p.x-3,p.y-48,0xffe9a0,1,7,8); g.glow(p.x,p.y-44,26,1,0xffe08a,0.6); };
+  lamp(3.1,-3.6); lamp(8,-1.6); lamp(3.1,-7); lamp(8,-5);
+  // podmurówka sali i kwiatowe krzewy wzdłuż niej
+  const P1=iso(-0.5,8.5), P2=iso(11.5,8.5), P3=iso(11.5,-0.5), dn=(p,h)=>({x:p.x,y:p.y+h});
+  g.poly([dn(P1,18),dn(P2,24),dn(P3,18),dn(P3,30),dn(P2,40),dn(P1,30)],0x050a08,0.45);
+  g.poly([P1,P2,dn(P2,18),dn(P1,18)],0x6a5a52); g.poly([P2,P3,dn(P3,18),dn(P2,18)],0x4a3e3a); g.poly([P1,P2,dn(P2,4),dn(P1,4)],0xa8937e); g.poly([P2,P3,dn(P3,4),dn(P2,4)],0x7c6a5e);
+  for(let i=1;i<12;i++){ const a=iso(-0.5+i,8.5); g.fillStyle(0x3a2f2c,0.7); g.fillRect(a.x,a.y+5,1.5,13); } for(let i=1;i<9;i++){ const a=iso(11.5,8.5-i); g.fillStyle(0x2a2220,0.7); g.fillRect(a.x,a.y+5,1.5,13); }
+  const bush=(p,i)=>{ blob(p.x,p.y+18,11,LEAF[i%2],0.8); for(let k=0;k<6;k++) px2(p.x-8+r()*16,p.y+12+r()*10,[0xff8fb3,0xffffff,0xe8436e][k%3],1); };
+  for(let i=0;i<8;i++) bush(iso(0.2+i*1.45,8.6),i); for(let i=0;i<6;i++) bush(iso(11.6,7.4-i*1.35),i);
+}
+
+/* ===========================================================================
+   RENDER SALI (pałac) — wspólny dla trzech minigier. Wszystko, co nieruchome i leży
+   za postaciami, rysuje się raz do jednej tekstury „room"; osobno zostają stoły,
+   migoczące lampki i światło.
+=========================================================================== */
+const ROOM_WH=58;
+function wallPt(gy,h){ const p=iso(0,gy,0); return {x:p.x,y:p.y-h}; }          // punkt na lewej ścianie
+function paintRoom(scene,ctx,g,lights){ const WH=ROOM_WH, poly=g.poly;
+    drawGarden(ctx,g,lights[0]);
+    // podłoga — jodełka (floorWood/floorWoodB = przeciwne kierunki desek)
+    for(let gx=0;gx<RW;gx++) for(let gy=0;gy<RH;gy++){ const p=iso(gx,gy,0); ctx.drawImage(scene.textures.get((gx+gy)%2===0?'floorWood':'floorWoodB').getSourceImage(),p.x-TW/2,p.y-TH/2); }
+    // połysk parkietu, cień pod ścianami, poświata księżyca z okien
+    ctx.save(); ctx.beginPath(); [iso(-0.5,-0.5),iso(11.5,-0.5),iso(11.5,8.5),iso(-0.5,8.5)].forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.closePath(); ctx.clip();
+    [[3,3.2,250,0.26],[8.2,4.6,270,0.24]].forEach(([x,y,r,a])=>{ const p=iso(x,y); g.glow(p.x,p.y,r,0.42,0xffdc96,a); });
+    for(let k=0;k<4;k++){ const d=0.25+k*0.2; poly([iso(-0.5,-0.5),iso(11.5,-0.5),iso(11.5,d),iso(-0.5,d)],0x140a08,0.10); poly([iso(-0.5,-0.5),iso(d,-0.5),iso(d,8.5),iso(-0.5,8.5)],0x140a08,0.10); }
+    [0,3,9].forEach(x=>{ poly([iso(x+0.25,0.5),iso(x+0.48,0.5),iso(x+1.0,2.1),iso(x+0.72,2.1)],0xb8ccff,0.13); poly([iso(x+0.54,0.5),iso(x+0.77,0.5),iso(x+1.35,2.1),iso(x+1.07,2.1)],0xb8ccff,0.13); });
     // czerwony chodnik od drzwi w głąb sali
-    const carpet=scene.add.graphics().setDepth(-99500);
-    const poly=(gg,pts,col,a)=>{ gg.fillStyle(col,a==null?1:a); gg.beginPath(); gg.moveTo(pts[0].x,pts[0].y); pts.slice(1).forEach(p=>gg.lineTo(p.x,p.y)); gg.closePath(); gg.fillPath(); };
-    poly(carpet,[iso(4.5,0,0),iso(6.5,0,0),iso(6.5,7.6,0),iso(4.5,7.6,0)],0x7c1124,0.92);
-    poly(carpet,[iso(4.85,0,0),iso(6.15,0,0),iso(6.15,7.6,0),iso(4.85,7.6,0)],0xab2740,0.5);
-    carpet.lineStyle(2,C.gold,0.5); carpet.beginPath(); [iso(4.5,0,0),iso(6.5,0,0),iso(6.5,7.6,0),iso(4.5,7.6,0)].forEach((p,i)=>i?carpet.lineTo(p.x,p.y):carpet.moveTo(p.x,p.y)); carpet.closePath(); carpet.strokePath();
+    const c0=[iso(4.5,0,0),iso(6.5,0,0),iso(6.5,7.6,0),iso(4.5,7.6,0)]; poly(c0.map(p=>({x:p.x,y:p.y+2})),0x140a08,0.35); poly(c0,0x7c1124,1);
+    poly([iso(4.85,0,0),iso(6.15,0,0),iso(6.15,7.45,0),iso(4.85,7.45,0)],0xa4243c,1); poly([iso(5.3,0,0),iso(5.7,0,0),iso(5.7,7.45,0),iso(5.3,7.45,0)],0xc03a50,0.45);
+    [4.62,6.38].forEach(x=>{ const a=iso(x,0,0),b=iso(x,7.5,0); g.lineStyle(2,C.gold,0.75); g.lineBetween(a.x,a.y,b.x,b.y); });
+    for(let y=0.6;y<7.4;y+=0.85){ const p=iso(5.5,y,0); poly([{x:p.x-9,y:p.y},{x:p.x,y:p.y-4},{x:p.x+9,y:p.y},{x:p.x,y:p.y+4}],C.gold,0.5); }
+    { const a=iso(4.5,7.6,0), b=iso(6.5,7.6,0); g.lineStyle(1.5,C.gold,0.9); for(let i=0;i<=24;i++){ const x=a.x+(b.x-a.x)*i/24, y=a.y+(b.y-a.y)*i/24; g.lineBetween(x,y,x-2.5,y+4); } }   // frędzle
+    ctx.restore();
 
     // ===== ŚCIANY pałacowe =====
-    const WH=58;
-    const band=(x1,y1,x2,y2,yoff,h,col,a)=>{ g.fillStyle(col,a==null?1:a); g.beginPath(); g.moveTo(x1,y1-yoff); g.lineTo(x2,y2-yoff); g.lineTo(x2,y2-yoff-h); g.lineTo(x1,y1-yoff-h); g.closePath(); g.fillPath(); };
-    const deco=(x1,y1,x2,y2,t0,t1,y0,h,col,a)=>{ const ax=x1+(x2-x1)*t0,ay=y1+(y2-y1)*t0,bx=x1+(x2-x1)*t1,by=y1+(y2-y1)*t1;
-      g.fillStyle(col,a==null?1:a); g.beginPath(); g.moveTo(ax,ay-y0); g.lineTo(bx,by-y0); g.lineTo(bx,by-y0-h); g.lineTo(ax,ay-y0-h); g.closePath(); g.fillPath(); };
+    const band=(x1,y1,x2,y2,yoff,h,col,a)=>poly([{x:x1,y:y1-yoff},{x:x2,y:y2-yoff},{x:x2,y:y2-yoff-h},{x:x1,y:y1-yoff-h}],col,a);
+    const deco=(x1,y1,x2,y2,t0,t1,y0,h,col,a)=>{ const ax=x1+(x2-x1)*t0,ay=y1+(y2-y1)*t0,bx=x1+(x2-x1)*t1,by=y1+(y2-y1)*t1; band(ax,ay,bx,by,y0,h,col,a); };
     const wall=(x1,y1,x2,y2,top)=>{
-      const upper=top?0x3a3056:0x342a4c, lower=top?0x2a2342:0x241d38;
-      band(x1,y1,x2,y2,0,WH,upper);                 // tło ściany
-      band(x1,y1,x2,y2,WH/2,WH/2,0xffffff,0.04);    // światło u góry
-      band(x1,y1,x2,y2,0,20,lower);                 // boazeria (wainscot)
-      band(x1,y1,x2,y2,19,2,C.gold,0.5);            // listwa (chair rail)
-      band(x1,y1,x2,y2,0,3,0x14111f);               // cokół
-      band(x1,y1,x2,y2,WH-6,6,C.gold,0.5);          // gzyms (cornice)
-      band(x1,y1,x2,y2,WH-9,2,0x000000,0.22);
+      const upper=top?0x4a3d70:0x40355f, lower=top?0x33294f:0x2b2344;
+      band(x1,y1,x2,y2,0,WH,upper); for(let k=0;k<6;k++) deco(x1,y1,x2,y2,k/6,k/6+0.07,21,WH-28,0xffffff,0.035);   // tapeta w prążki
+      band(x1,y1,x2,y2,WH/2,WH/2,0xffffff,0.05);
+      band(x1,y1,x2,y2,0,20,lower); [0.06,0.54].forEach(t0=>{ deco(x1,y1,x2,y2,t0,t0+0.4,5,12,0xffffff,0.07); deco(x1,y1,x2,y2,t0+0.03,t0+0.37,6.5,9,lower,1); });   // boazeria z płycinami
+      band(x1,y1,x2,y2,19,2,C.gold,0.65); band(x1,y1,x2,y2,0,3,0x14111f);                                            // listwa i cokół
+      band(x1,y1,x2,y2,WH-6,6,0xb8933a); band(x1,y1,x2,y2,WH-2,2,0xf0d27a); band(x1,y1,x2,y2,WH-9,3,0x000000,0.25);  // gzyms
+      band(x1,y1,x2,y2,WH,4,0x5a4a7a);                                                                              // wierzch muru
     };
-    const painting=(x1,y1,x2,y2)=>{ deco(x1,y1,x2,y2,0.28,0.72,WH*0.40,WH*0.40,C.gold,0.95);
-      deco(x1,y1,x2,y2,0.34,0.66,WH*0.44,WH*0.32,0x2a3a5a,1); deco(x1,y1,x2,y2,0.37,0.63,WH*0.58,WH*0.13,0x6a8ab0,0.7); deco(x1,y1,x2,y2,0.37,0.63,WH*0.45,WH*0.13,0x9a6a3a,0.7); };
-    const drape=(x1,y1,x2,y2)=>{ deco(x1,y1,x2,y2,0.18,0.82,0,WH,0x6e0f1e,0.95);
-      deco(x1,y1,x2,y2,0.18,0.30,0,WH,0x4a0a16,0.6); deco(x1,y1,x2,y2,0.46,0.56,0,WH,0x4a0a16,0.55); deco(x1,y1,x2,y2,0.70,0.82,0,WH,0x4a0a16,0.6); deco(x1,y1,x2,y2,0.18,0.82,WH-5,5,C.gold,0.6); };
-    const sconce=(x1,y1,x2,y2)=>{ deco(x1,y1,x2,y2,0.46,0.54,WH*0.48,WH*0.20,C.gold,0.95); deco(x1,y1,x2,y2,0.43,0.57,WH*0.70,4,0xffe9a0,0.95); };
-    const decorate=(x1,y1,x2,y2,ty)=>{ if(ty==='painting')painting(x1,y1,x2,y2); else if(ty==='drape')drape(x1,y1,x2,y2); else if(ty==='sconce')sconce(x1,y1,x2,y2); };
-    // NW (gx=0, wzdłuż gy)
-    for(let gy=0;gy<RH;gy++){ const a=iso(0,gy,0), b=iso(0,gy+1,0); wall(a.x,a.y,b.x,b.y,false);
-      decorate(a.x,a.y,b.x,b.y,{7:'sconce',8:'drape'}[gy]); }   // gy 0–3: neon, gy 4–6: ścianka kwiatowa
-    // NE (gy=0, wzdłuż gx) — drzwi gx4..6
-    for(let gx=0;gx<RW;gx++){ if(gx>=4&&gx<=6) continue; const a=iso(gx,0,0), b=iso(gx+1,0,0); wall(a.x,a.y,b.x,b.y,true);
-      decorate(a.x,a.y,b.x,b.y,{1:'painting',2:'sconce',7:'sconce',8:'drape',9:'painting',10:'drape'}[gx]); }
+    const painting=(...w)=>{ deco(...w,0.26,0.74,WH*0.38,WH*0.44,0x8a6a1e); deco(...w,0.28,0.72,WH*0.40,WH*0.40,C.gold);
+      deco(...w,0.33,0.67,WH*0.44,WH*0.32,0x2a3a5a); deco(...w,0.33,0.67,WH*0.60,WH*0.16,0x7a9ac8); deco(...w,0.33,0.67,WH*0.44,WH*0.12,0x4a7a46); deco(...w,0.42,0.56,WH*0.50,WH*0.13,0xe8dcc0); deco(...w,0.40,0.58,WH*0.62,WH*0.05,0x9a4a3a); };
+    const drape=(...w)=>{ deco(...w,0.16,0.84,0,WH,0x7e1224); [0.16,0.34,0.52,0.70].forEach(t0=>{ deco(...w,t0,t0+0.06,0,WH,0x4a0a16,0.75); deco(...w,t0+0.09,t0+0.12,0,WH,0xb02a40,0.7); }); deco(...w,0.14,0.86,WH-10,5,0x9a1a30); deco(...w,0.14,0.86,WH-12,2,C.gold,0.9); deco(...w,0.16,0.84,20,3,C.gold,0.9); };
+    const sconce=(x1,y1,x2,y2)=>{ const cx=(x1+x2)/2, cy=(y1+y2)/2-WH*0.68; deco(x1,y1,x2,y2,0.46,0.54,WH*0.48,WH*0.20,C.gold); deco(x1,y1,x2,y2,0.41,0.59,WH*0.66,5,0xfff2c0); g.glow(cx,cy,34,1,0xffd98a,0.55); };
+    const window_=(...w)=>{ deco(...w,0.18,0.82,21,30,0xe8dcc4); deco(...w,0.23,0.77,23,26,0x16204a); deco(...w,0.23,0.77,23,9,0x2c4a52); deco(...w,0.23,0.77,36,13,0x2a3470);
+      deco(...w,0.32,0.35,42,2,0xffffff); deco(...w,0.62,0.65,38,2,0xffffff); deco(...w,0.70,0.72,45,1.5,0xffffff); deco(...w,0.48,0.52,23,26,0xe8dcc4); deco(...w,0.23,0.77,36,2,0xe8dcc4); deco(...w,0.15,0.85,19,3,0xfff4dc); };
+    const DEC={painting,drape,sconce,window:window_};
+    for(let gy=0;gy<RH;gy++){ const a=iso(0,gy,0), b=iso(0,gy+1,0); wall(a.x,a.y,b.x,b.y,false); const d=DEC[{7:'sconce',8:'drape'}[gy]]; if(d) d(a.x,a.y,b.x,b.y); }   // gy 0–3: neon, gy 4–6: ścianka kwiatowa
+    for(let gx=0;gx<RW;gx++){ if(gx>=4&&gx<=6) continue; const a=iso(gx,0,0), b=iso(gx+1,0,0); wall(a.x,a.y,b.x,b.y,true);                                               // drzwi: gx 4–6
+      const d=DEC[{0:'window',1:'painting',2:'sconce',3:'window',7:'sconce',8:'drape',9:'window',10:'drape',11:'painting'}[gx]]; if(d) d(a.x,a.y,b.x,b.y); }
+    [4,7].forEach(x=>{ const p=iso(x,0,0); g.fillStyle(0xc9a040,1); g.fillRect(p.x-3,p.y-WH-6,6,WH+8); g.fillStyle(0xf2d98a,1); g.fillRect(p.x-3,p.y-WH-6,2,WH+8); g.fillStyle(0xf2d98a,1); g.fillRect(p.x-5,p.y-WH-9,10,4); });   // kolumny przy drzwiach
 
     // ===== ŻYRANDOLE =====
-    const ch=scene.add.graphics().setDepth(-80000);
-    const chandelier=(cx,cy)=>{ ch.fillStyle(0xb9952f,1); ch.fillRect(cx-1,cy-48,2,48);
-      ch.fillStyle(0xffe9a0,0.10); ch.fillCircle(cx,cy,30); ch.fillStyle(C.gold,1); ch.fillCircle(cx,cy,6);
-      for(let i=0;i<6;i++){ const a=i/6*Math.PI*2, ax=cx+Math.cos(a)*19, ay=cy+Math.sin(a)*8;
-        ch.lineStyle(2,C.gold,1); ch.lineBetween(cx,cy,ax,ay); ch.fillStyle(C.gold,1); ch.fillCircle(ax,ay,2);
-        ch.fillStyle(0xfff2bf,1); ch.fillCircle(ax,ay-4,2.4); ch.fillStyle(0xffe9a0,0.16); ch.fillCircle(ax,ay-4,7); } };
-    chandelier(OX-20,OY-54); chandelier(OX+150,OY-18);
-    // migoczące poświaty żyrandoli
-    [[OX-20,OY-54],[OX+150,OY-18]].forEach(([cx,cy])=>{ const gl=scene.add.image(cx,cy,'soft').setTint(0xffe9a0).setScale(1.7).setAlpha(0.16).setDepth(-79000);
-      scene.tweens.add({targets:gl,alpha:0.30,scale:1.85,yoyo:true,repeat:-1,ease:'Sine.inOut',duration:Phaser.Math.Between(700,1300)}); });
+    [[OX-20,OY-54],[OX+150,OY-18]].forEach(([cx,cy])=>{ g.glow(cx,cy,80,0.8,0xffdf90,0.4); g.fillStyle(0xb9952f,1); g.fillRect(cx-1,cy-48,2,48); g.fillStyle(C.gold,1); g.fillCircle(cx,cy,6); g.fillStyle(0xfff0b8,1); g.fillCircle(cx-1.5,cy-2,2);
+      for(let i=0;i<8;i++){ const a=i/8*Math.PI*2, ax=cx+Math.cos(a)*22, ay=cy+Math.sin(a)*9;
+        g.lineStyle(2,i%2?0xb9952f:C.gold,1); g.lineBetween(cx,cy,ax,ay); g.fillStyle(0xfffbe8,1); g.fillRect(ax-1.2,ay-6,2.4,6); g.fillStyle(0xffd23f,1); g.fillCircle(ax,ay-7.5,2); g.fillStyle(0xdff2ff,0.9); g.fillRect(ax-0.8,ay+1,1.6,4); } });
 
-
-    // ===== WYSTRÓJ WESELNY (sala udekorowana już przed przyjazdem wodzireja) =====
-    const wallPt=(gy,h)=>{ const p=iso(0,gy,0); return {x:p.x,y:p.y-h}; };          // punkt na lewej ścianie
+    // ===== WYSTRÓJ WESELNY =====
     // ścianka kwiatowa za stołem Pary Młodej (gy 4.3–6.7)
-    const bd=scene.add.graphics().setDepth(-98500);
-    { const A=wallPt(4.3,0), B=wallPt(6.7,0); deco(A.x,A.y,B.x,B.y,0,1,6,WH-16,0x4a2340,1); deco(A.x,A.y,B.x,B.y,0,1,WH-12,3,C.gold,0.8); }
+    { const A=wallPt(4.3,0), B=wallPt(6.7,0); deco(A.x,A.y,B.x,B.y,0,1,6,WH-16,0x2f5a3a); deco(A.x,A.y,B.x,B.y,0,1,WH-12,3,C.gold,0.9); }
     let fs=1234; const fr=()=>{ fs=(fs*1103515245+12345)&0x7fffffff; return fs/0x7fffffff; };
-    for(let i=0;i<70;i++){ const p=wallPt(4.35+fr()*2.3, 8+fr()*(WH-22));
-      bd.fillStyle([0xff8fb3,0xffffff,0xe8436e,0xffd1e0,0x4f9a55][i%5],0.95); bd.fillCircle(p.x,p.y,1.6+fr()*1.8); }
-    { const c=wallPt(5.5,WH*0.52); bd.fillStyle(0xff4f86,1); bd.fillCircle(c.x-5,c.y-3,6); bd.fillCircle(c.x+5,c.y-1,6);
-      bd.fillTriangle(c.x-11,c.y-1,c.x+11,c.y+2,c.x+1,c.y+14); bd.fillStyle(0xffffff,0.5); bd.fillCircle(c.x-6,c.y-5,2); }   // serce
-    // stół Pary Młodej wzdłuż lewej ściany — 4 odcinki (poprawna głębia względem postaci)
-    const HX0=0.55, HX1=1.25, HZ=22, segs=[4.6,5.05,5.5,5.95,6.4];
-    for(let i=0;i<4;i++){ const y0=segs[i], y1=segs[i+1], tg=scene.add.graphics().setDepth(tdepth((HX0+HX1)/2,(y0+y1)/2,2));
-      poly(tg,[iso(HX1,y0,HZ),iso(HX1,y1,HZ),iso(HX1,y1,0),iso(HX1,y0,0)],0xe2dccf);                     // front obrusa
-      if(i===3) poly(tg,[iso(HX0,y1,HZ),iso(HX1,y1,HZ),iso(HX1,y1,0),iso(HX0,y1,0)],0xcfc7b8);          // bok
-      poly(tg,[iso(HX0,y0,HZ),iso(HX1,y0,HZ),iso(HX1,y1,HZ),iso(HX0,y1,HZ)],0xf6f3ec);                  // blat
-      const a=iso(HX1,y0,HZ-4), b=iso(HX1,y1,HZ-4); tg.lineStyle(2,C.gold,0.9); tg.lineBetween(a.x,a.y,b.x,b.y);
-      for(let k=0;k<3;k++){ const t=(k+0.5)/3, p=iso(HX1,y0+(y1-y0)*t,HZ-7); tg.fillStyle(k%2?0xffffff:0xff8fb3,1); tg.fillCircle(p.x,p.y,2.4); }   // girlanda na obrusie
-      const m=iso((HX0+HX1)/2,(y0+y1)/2,HZ+2);                                                              // nakrycia / kwiaty / świece
-      if(i===1||i===2){ tg.fillStyle(0xffffff,1); tg.fillEllipse(m.x,m.y,9,4); tg.fillStyle(0xd4af37,1); tg.fillRect(m.x-1,m.y-14,2,10); tg.fillStyle(0xffcf40,1); tg.fillCircle(m.x,m.y-15,1.6); }
-      else { tg.fillStyle(0x4f9a55,1); tg.fillEllipse(m.x,m.y-2,12,5); [[0xff8fb3,-4],[0xffffff,0],[0xe8436e,4]].forEach(([c,dx])=>{ tg.fillStyle(c,1); tg.fillCircle(m.x+dx,m.y-5,3); }); } }
-    // girlanda lampek pod gzymsem obu ścian (migocze)
-    const lights=[[],[]];
-    const garland=(P0,P1,n,sag)=>{ for(let i=0;i<=n;i++){ const t=i/n, x=P0.x+(P1.x-P0.x)*t, y=P0.y+(P1.y-P0.y)*t+Math.sin(t*Math.PI)*sag;
-      const dot=scene.add.circle(x,y,1.8,0xffe9a0,1).setDepth(-97900); lights[i%2].push(dot); } };
-    for(let gy=0;gy<RH;gy+=1.5){ garland(wallPt(gy,WH-14),wallPt(Math.min(RH,gy+1.5),WH-14),9,7); }
-    // prawa ściana ma przerwę na drzwi (gx 4–7) — girlanda tylko na odcinkach ściany
+    for(let i=0;i<150;i++){ const p=wallPt(4.35+fr()*2.3, 8+fr()*(WH-22)), rr=1.8+fr()*2.4, col=[0xff8fb3,0xffffff,0xe8436e,0xffd1e0,0x4f9a55,0x3f8445][i%6];
+      g.fillStyle(_mul(col,0.7),1); g.fillCircle(p.x+0.5,p.y+0.8,rr); g.fillStyle(col,1); g.fillCircle(p.x,p.y,rr); if(i%6<4){ g.fillStyle(0xffe9a0,0.9); g.fillCircle(p.x,p.y,rr*0.3); } }
+    { const c=wallPt(5.5,WH*0.52); [[0x8a1238,1.12],[0xff4f86,1]].forEach(([col,k])=>{ g.fillStyle(col,1); g.fillCircle(c.x-5*k,c.y-3*k,6*k); g.fillCircle(c.x+5*k,c.y-1*k,6*k); g.fillTriangle(c.x-11*k,c.y-1*k,c.x+11*k,c.y+2*k,c.x+1*k,c.y+14*k); }); g.fillStyle(0xffffff,0.6); g.fillCircle(c.x-6,c.y-5,2); }
+    // girlanda lampek pod gzymsem (dwa zestawy migoczą na zmianę)
+    const garland=(P0,P1,n,sag)=>{ let q=null; for(let i=0;i<=n;i++){ const t=i/n, x=P0.x+(P1.x-P0.x)*t, y=P0.y+(P1.y-P0.y)*t+Math.sin(t*Math.PI)*sag; if(q){ g.lineStyle(0.8,0x1a1420,0.8); g.lineBetween(q.x,q.y,x,y); } q={x,y}; lights[i%2].push([x,y,1.8]); } };
+    for(let gy=0;gy<RH;gy+=1.5) garland(wallPt(gy,WH-14),wallPt(Math.min(RH,gy+1.5),WH-14),9,7);
     [[0,4],[7,RW]].forEach(([g0,g1])=>{ const n=Math.max(1,Math.round((g1-g0)/1.5)), st=(g1-g0)/n;
-      for(let k=0;k<n;k++){ const a=iso(g0+k*st,0,WH-14), b=iso(g0+(k+1)*st,0,WH-14); garland({x:a.x,y:a.y},{x:b.x,y:b.y},9,7); } });
-    lights.forEach((set,k)=>scene.tweens.add({targets:set,alpha:0.35,yoyo:true,repeat:-1,duration:900,delay:k*900,ease:'Sine.inOut'}));
-    // kwietniki na końcu czerwonego dywanu
-    [[4.3,8.6],[6.7,8.6]].forEach(([gx,gy])=>{ const p=iso(gx,gy,0); scene.add.image(p.x,p.y,'flowerstand').setOrigin(0.5,1).setDepth(tdepth(gx,gy,4)); });
-    // okrągłe stoły gości (minigry z gośćmi przekazują pozycje stolików)
-    ((opts&&opts.tables)||[]).forEach(tb=>{ const p=iso(tb.gx,tb.gy,0); scene.add.image(p.x,p.y+8,'rtable').setOrigin(0.5,0.8).setScale(0.9).setDepth(tdepth(tb.gx,tb.gy,1)); });
+      for(let k=0;k<n;k++) garland(iso(g0+k*st,0,WH-14),iso(g0+(k+1)*st,0,WH-14),9,7); });
+}
+// stół Pary Młodej wzdłuż lewej ściany — odcinek i z 4 (osobne tekstury: poprawna głębia względem postaci)
+const HT={X0:0.55,X1:1.25,Z:22,segs:[4.6,5.05,5.5,5.95,6.4],ox:220,oy:240,w:140,h:130};
+function paintHeadTable(ctx,g,i){ const {X0,X1,Z,segs}=HT, y0=segs[i], y1=segs[i+1]; ctx.translate(-HT.ox,-HT.oy);
+    g.poly([iso(X1,y0,Z),iso(X1,y1,Z),iso(X1,y1,0),iso(X1,y0,0)],0xe2dccf); for(let k=0;k<4;k++){ const a=iso(X1,y0+(y1-y0)*(k+0.5)/4,Z-6), b=iso(X1,y0+(y1-y0)*(k+0.5)/4,0); g.lineStyle(1.5,0xc4baa8,0.8); g.lineBetween(a.x,a.y,b.x,b.y); }
+    if(i===3) g.poly([iso(X0,y1,Z),iso(X1,y1,Z),iso(X1,y1,0),iso(X0,y1,0)],0xcfc7b8);
+    g.poly([iso(X0,y0,Z),iso(X1,y0,Z),iso(X1,y1,Z),iso(X0,y1,Z)],0xf6f3ec);
+    const a=iso(X1,y0,Z-4), b=iso(X1,y1,Z-4); g.lineStyle(2,C.gold,0.9); g.lineBetween(a.x,a.y,b.x,b.y);
+    for(let k=0;k<3;k++){ const t=(k+0.5)/3, p=iso(X1,y0+(y1-y0)*t,Z-7); g.fillStyle(k%2?0xffffff:0xff8fb3,1); g.fillCircle(p.x,p.y,2.4); }
+    const m=iso((X0+X1)/2,(y0+y1)/2,Z+2);
+    if(i===1||i===2){ g.fillStyle(0xc8c0b4,1); g.fillEllipse(m.x,m.y+0.8,10,4.6); g.fillStyle(0xffffff,1); g.fillEllipse(m.x,m.y,9,4); g.fillStyle(C.gold,1); g.fillRect(m.x-1,m.y-14,2,10); g.glow(m.x,m.y-16,12,1,0xffd23f,0.6); g.fillStyle(0xffcf40,1); g.fillCircle(m.x,m.y-15,1.6); }
+    else { g.fillStyle(0x4f9a55,1); g.fillEllipse(m.x,m.y-2,12,5); [[0xff8fb3,-4],[0xffffff,0],[0xe8436e,4]].forEach(([c,dx])=>{ g.fillStyle(c,1); g.fillCircle(m.x+dx,m.y-5,3); }); } }
+// mapa światła (mnożona przez obraz): półmrok + ciepłe kręgi przy żyrandolach, świecach i latarniach
+function paintLight(ctx,g,amb,tables){ g.fillStyle(amb,1); g.fillRect(0,0,GW,GH); ctx.globalCompositeOperation='lighter';
+    g.poly([wallPt(9,62),wallPt(0,62),iso(12,0,62),iso(11.5,-0.5),iso(11.5,8.5),iso(-0.5,8.5)],0x2a2628,1);
+    [[3,3.2,330],[8.2,4.6,350],[5.5,6.5,260]].forEach(([x,y,r])=>{ const p=iso(x,y); g.glow(p.x,p.y,r,0.55,0xffd9a0,0.5); });
+    [[OX-20,OY-54,110],[OX+150,OY-18,110]].forEach(([x,y,r])=>g.glow(x,y,r,0.9,0xffe2a8,0.8));
+    { const p=iso(0.9,5.5,24); g.glow(p.x,p.y,120,0.7,0xffd2a0,0.6); }
+    tables.forEach(t=>{ const p=iso(t.gx,t.gy,24); g.glow(p.x,p.y,95,0.7,0xffcf90,0.55); });
+    [[2.5,0],[7.5,0],[0,7.5]].forEach(([x,y])=>{ const p=iso(x,y,40); g.glow(p.x,p.y,80,0.9,0xffd490,0.55); });
+    [[3.1,-3.6],[8,-1.6],[3.1,-7],[8,-5]].forEach(([x,y])=>{ const p=iso(x,y,20); g.glow(p.x,p.y,130,0.7,0xffcf88,0.6); });
+    g.glow(1128,62,170,0.6,0xc8d0ff,0.7); g.fillStyle(0x303040,1); g.fillRect(0,0,GW,70); }
 
+function drawPalaceRoom(scene,opts){ opts=opts||{}; view(scene);
+    fxStart(scene); scene.fx={lamps:[],dots:[],sweep:0,ball:0};
+    if(!scene.textures.exists('room')){ const S=Q.level===2?2:1, lights=[[],[]];
+      mkTex(scene,'room',GW,GH,S,(ctx,g)=>paintRoom(scene,ctx,g,lights));
+      lights.forEach((set,k)=>mkTex(scene,'lights'+k,GW,GH,1,(ctx,g)=>set.forEach(([x,y,r])=>{ g.glow(x,y,r*4,1,0xffd070,0.5); g.fillStyle(0xfff0c0,1); g.fillCircle(x,y,r); })));
+      for(let i=0;i<4;i++) mkTex(scene,'htable'+i,HT.w,HT.h,2,(ctx,g)=>paintHeadTable(ctx,g,i)); }
+    scene.add.image(0,0,'room').setOrigin(0,0).setDisplaySize(GW,GH).setDepth(-100000);
+    [0,1].forEach(k=>{ const im=scene.add.image(0,0,'lights'+k).setOrigin(0,0).setDepth(50005).setBlendMode('ADD'); scene.tweens.add({targets:im,alpha:0.3,yoyo:true,repeat:-1,duration:900,delay:k*900,ease:'Sine.inOut'}); });
+    for(let i=0;i<4;i++) scene.add.image(HT.ox,HT.oy,'htable'+i).setOrigin(0,0).setScale(0.5).setDepth(tdepth((HT.X0+HT.X1)/2,(HT.segs[i]+HT.segs[i+1])/2,2));
+    // kwietniki na końcu dywanu, okrągłe stoły gości (pozycje podaje minigra)
+    [[4.3,8.6],[6.7,8.6]].forEach(([gx,gy])=>{ const p=iso(gx,gy,0); scene.add.image(p.x,p.y,'flowerstand').setOrigin(0.5,1).setDepth(tdepth(gx,gy,4)); });
+    const tables=opts.tables||[]; tables.forEach(tb=>{ const p=iso(tb.gx,tb.gy,0); scene.add.image(p.x,p.y+8,'rtable').setOrigin(0.5,0.8).setScale(0.9).setDepth(tdepth(tb.gx,tb.gy,1)); });
+    // światło: półmrok nad sceną, na nim lampki i reflektory
+    mkTex(scene,'dark',GW,GH,0.5,(ctx,g)=>paintLight(ctx,g,opts.amb||0x67629c,tables),true);
+    scene.add.image(0,0,'dark').setOrigin(0,0).setDisplaySize(GW,GH).setDepth(50000).setBlendMode('MULTIPLY');
+    for(let i=0;i<18;i++) scene.fx.dots.push(scene.add.image(0,0,'dot').setScale(0.22+0.12*(i%3),0.14+0.07*(i%3)).setTint(PARTY[i%6]).setBlendMode('ADD').setDepth(50013).setVisible(false));
     // neon z marką — na wolnym odcinku lewej ściany (NW), równolegle do ściany
-    const na=iso(0,3.6,0), nb=iso(0,0.4,0), nAng=Math.atan2(nb.y-na.y,nb.x-na.x)*180/Math.PI;
-    const neon=scene.add.text((na.x+nb.x)/2,(na.y+nb.y)/2-30,t('brandSign'),{fontFamily:'Segoe UI',fontSize:'17px',color:'#bfffee',fontStyle:'bold'}).setOrigin(0.5).setDepth(-78000).setShadow(0,0,'#00ffcc',12,true,true).setAngle(nAng);
-    scene.tweens.add({targets:neon,alpha:{from:1,to:0.82},yoyo:true,repeat:-1,duration:1700,ease:'Sine.inOut'});
+    const na=iso(0,3.6,0), nb=iso(0,0.4,0), nAng=Math.atan2(nb.y-na.y,nb.x-na.x)*180/Math.PI, nx=(na.x+nb.x)/2, ny=(na.y+nb.y)/2-30;
+    const halo=scene.add.image(nx,ny,'soft').setTint(0x00ffcc).setBlendMode('ADD').setScale(3.4,1).setAngle(nAng).setAlpha(0.4).setDepth(50006);
+    const neon=scene.add.text(nx,ny,t('brandSign'),{fontFamily:FONT,fontSize:'17px',color:'#d8fff4',fontStyle:'bold'}).setOrigin(0.5).setDepth(50007).setShadow(0,0,'#00ffcc',12,true,true).setAngle(nAng);
+    scene.tweens.add({targets:[neon,halo],alpha:'-=0.15',yoyo:true,repeat:-1,duration:1700,ease:'Sine.inOut'});
 }
 
 /* ===========================================================================
@@ -1084,7 +1327,7 @@ function addPauseBtn(scene){ const b=scene.add.container(GW-70,21).setDepth(9000
   scene.events.on('resume',()=>{ if(scene.keys) Phaser.Input.Keyboard.JustDown(scene.keys.SPACE); scene.actionQueued=false; scene.holding=false; scene.joy={x:0,y:0}; }); }
 // złota strzałka nad aktualnym celem — znika, gdy gracz jest blisko
 function goalArrow(scene,g){
-  if(!scene._ga){ const c=scene.add.container(0,0).setDepth(95400);
+  if(!scene._ga||!scene._ga.active){ const c=scene.add.container(0,0).setDepth(95400);
     const tri=scene.add.triangle(0,0,0,0,28,0,14,20,0xffe487).setStrokeStyle(3,0x2a1f05);
     c.add(tri); scene.tweens.add({targets:tri,y:-12,yoyo:true,repeat:-1,duration:420,ease:'Sine.inOut'}); scene._ga=c; }
   const show=!!g && !scene.modalOpen && Math.hypot(scene.px-g.gx,scene.py-g.gy)>1.5;
@@ -1093,7 +1336,7 @@ function goalArrow(scene,g){
 class Help extends Phaser.Scene{
   constructor(){ super('Help'); }
   init(d){ this.target=d.target; this.mode=d.mode; this._closed=false; }
-  create(){ this.scene.pause(this.target); if(this.mode==='pause') Audio.hold(); this.scene.bringToTop();
+  create(){ view(this); this.scene.pause(this.target); if(this.mode==='pause') Audio.hold(); this.scene.bringToTop();
     const howto=this.mode==='howto';
     const lines=t({Setup:'howSetup',Dance:'howDance',Wedding:'howWedding'}[this.target])||[];
     const title=howto?t({Setup:'task1title',Dance:'task2title',Wedding:'task3title'}[this.target]):t('pauseTitle');
@@ -1101,11 +1344,11 @@ class Help extends Phaser.Scene{
     const h=196+lines.length*46;
     this.add.rectangle(GW/2,GH/2,840,h,0x141022,0.98).setStrokeStyle(3,C.gold);
     let y=GH/2-h/2+36;
-    this.add.text(GW/2,y,title,{fontFamily:'Segoe UI',fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5); y+=36;
-    this.add.text(GW/2,y,t(howto?'howSub':'pauseSub'),{fontFamily:'Segoe UI',fontSize:'15px',color:'#9aa'}).setOrigin(0.5); y+=40;
-    lines.forEach(ln=>{ this.add.text(GW/2-385,y,ln,{fontFamily:'Segoe UI',fontSize:'17px',color:'#fff',wordWrap:{width:770}}).setOrigin(0,0.5); y+=46; });
-    this.add.text(GW/2,y,t(this.sys.game.device.input.touch?'howCtlTouch':'howCtlKb'),{fontFamily:'Segoe UI',fontSize:'15px',color:'#00ffcc'}).setOrigin(0.5); y+=46;
-    const btn=(x,txt,col,fn)=>{ const b=this.add.text(x,y,txt,{fontFamily:'Segoe UI',fontSize:'20px',color:'#0a0a18',backgroundColor:col,padding:{x:22,y:10},fontStyle:'bold'}).setOrigin(0.5).setInteractive({useHandCursor:true});
+    this.add.text(GW/2,y,title,{fontFamily:FONT,fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5); y+=36;
+    this.add.text(GW/2,y,t(howto?'howSub':'pauseSub'),{fontFamily:FONT,fontSize:'15px',color:'#9aa'}).setOrigin(0.5); y+=40;
+    lines.forEach(ln=>{ this.add.text(GW/2-385,y,ln,{fontFamily:FONT,fontSize:'17px',color:'#fff',wordWrap:{width:770}}).setOrigin(0,0.5); y+=46; });
+    this.add.text(GW/2,y,t(this.sys.game.device.input.touch?'howCtlTouch':'howCtlKb'),{fontFamily:FONT,fontSize:'15px',color:'#00ffcc'}).setOrigin(0.5); y+=46;
+    const btn=(x,txt,col,fn)=>{ const b=this.add.text(x,y,txt,{fontFamily:FONT,fontSize:'20px',color:'#0a0a18',backgroundColor:col,padding:{x:22,y:10},fontStyle:'bold'}).setOrigin(0.5).setInteractive({useHandCursor:true});
       b.on('pointerdown',fn); return b; };
     const go=btn(howto?GW/2:GW/2-120,t(howto?'howGo':'pauseResume'),'#d4af37',()=>this.close());
     this.tweens.add({targets:go,scale:{from:1,to:1.06},yoyo:true,repeat:-1,duration:600});
@@ -1122,11 +1365,11 @@ class Help extends Phaser.Scene{
 =========================================================================== */
 class Boot extends Phaser.Scene{
   constructor(){ super('Boot'); }
-  create(){
+  create(){ view(this);
     try{ genAssets(this); }
     catch(e){ console.error('genAssets failed',e);
       this.add.text(GW/2,GH/2,t('genErr'),
-        {fontFamily:'Segoe UI',fontSize:'22px',color:'#ffe487',align:'center',fontStyle:'bold'}).setOrigin(0.5);
+        {fontFamily:FONT,fontSize:'22px',color:'#ffe487',align:'center',fontStyle:'bold'}).setOrigin(0.5);
       return; }
     this.registry.set('best',this.registry.get('best')||0);
     this.scene.start({Dance:'Dance',Wedding:'Wedding'}[window.WK_START]||'Setup'); }
@@ -1138,9 +1381,9 @@ class Boot extends Phaser.Scene{
 class Hub extends Phaser.Scene{
   constructor(){ super('Hub'); }
   create(){
-    this.cameras.main.setBackgroundColor('#0c0a16');
-    this.add.text(GW/2,60,'WODZIREJ KAROL',{fontFamily:'Segoe UI',fontSize:'42px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setShadow(0,0,'#d4af37',16);
-    this.add.text(GW/2,100,'Master of the Dancefloor — wybierz zadanie',{fontFamily:'Segoe UI',fontSize:'18px',color:'#00ffcc'}).setOrigin(0.5);
+    view(this); this.cameras.main.setBackgroundColor('#0c0a16');
+    this.add.text(GW/2,60,'WODZIREJ KAROL',{fontFamily:FONT,fontSize:'42px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setShadow(0,0,'#d4af37',16);
+    this.add.text(GW/2,100,'Master of the Dancefloor — wybierz zadanie',{fontFamily:FONT,fontSize:'18px',color:'#00ffcc'}).setOrigin(0.5);
 
     const k=this.add.image(GW/2,180,'karol').setScale(1); k.setOrigin(0.5,1); k.y=210;
     this.tweens.add({targets:k,y:200,yoyo:true,repeat:-1,duration:700,ease:'Sine.inOut'});
@@ -1153,15 +1396,15 @@ class Hub extends Phaser.Scene{
     cards.forEach((c,i)=>{
       const y=290+i*86;
       const box=this.add.rectangle(GW/2,y,640,72,c.on?0x1b2740:0x171520,0.95).setStrokeStyle(2,c.on?C.gold:0x3a3a4a);
-      this.add.text(GW/2-290,y-16,c.t,{fontFamily:'Segoe UI',fontSize:'20px',color:c.on?'#ffe487':'#7a7a8a',fontStyle:'bold'}).setOrigin(0,0.5);
-      this.add.text(GW/2-290,y+14,c.d,{fontFamily:'Segoe UI',fontSize:'14px',color:c.on?'#c9c9e0':'#66667a'}).setOrigin(0,0.5);
-      if(c.on){ const b=this.add.text(GW/2+250,y,'▶ GRAJ',{fontFamily:'Segoe UI',fontSize:'18px',color:'#0a0a18',backgroundColor:'#d4af37',padding:{x:16,y:8},fontStyle:'bold'}).setOrigin(0.5).setInteractive();
+      this.add.text(GW/2-290,y-16,c.t,{fontFamily:FONT,fontSize:'20px',color:c.on?'#ffe487':'#7a7a8a',fontStyle:'bold'}).setOrigin(0,0.5);
+      this.add.text(GW/2-290,y+14,c.d,{fontFamily:FONT,fontSize:'14px',color:c.on?'#c9c9e0':'#66667a'}).setOrigin(0,0.5);
+      if(c.on){ const b=this.add.text(GW/2+250,y,'▶ GRAJ',{fontFamily:FONT,fontSize:'18px',color:'#0a0a18',backgroundColor:'#d4af37',padding:{x:16,y:8},fontStyle:'bold'}).setOrigin(0.5).setInteractive();
         box.setInteractive(); const go=()=>{ Audio.startMusic(); this.scene.start(c.scene); };
         b.on('pointerdown',go); box.on('pointerdown',go);
         this.tweens.add({targets:b,scale:{from:1,to:1.06},yoyo:true,repeat:-1,duration:700}); }
       else { emo(this,GW/2+250,y,'🔒',22).setOrigin(0.5); }
     });
-    this.add.text(GW/2,560,'Sterowanie: Strzałki / WASD • Akcja: Spacja • na telefonie: joystick + AKCJA',{fontFamily:'Segoe UI',fontSize:'13px',color:'#9aa'}).setOrigin(0.5);
+    this.add.text(GW/2,560,'Sterowanie: Strzałki / WASD • Akcja: Spacja • na telefonie: joystick + AKCJA',{fontFamily:FONT,fontSize:'13px',color:'#9aa'}).setOrigin(0.5);
     this.input.keyboard.once('keydown-SPACE',()=>{ Audio.startMusic(); this.scene.start('Setup'); });
   }
 }
@@ -1176,7 +1419,7 @@ class Setup extends Phaser.Scene{
     this.cameras.main.setBackgroundColor('#08070f');
     Audio.setMood('loadin'); Audio.startMusic();  // muzyka od razu (gest = klik karty w menu)
     this.input.once('pointerdown',()=>Audio.resume()); this.input.keyboard.once('keydown',()=>Audio.resume());
-    drawPalaceRoom(this);
+    drawPalaceRoom(this,{amb:0x9c97bc});   // przygotowania: jaśniej niż na weselu
 
     // definicje slotów (przedmioty do rozstawienia)
     this.slots=[
@@ -1215,7 +1458,7 @@ class Setup extends Phaser.Scene{
       {id:'djtable', from:'djtable', to:'outlet0', col:0xffcf5a}
     ];
     this.plug=null; this.cableObjs=[]; this.portLayer=null; this.modalOpen=false;
-    this.lightFX=[]; this._disco=null; this._stepT=0;
+    this._disco=null; this._stepT=0;
     this.npcDone=0; this.npcActive=null; this.npcQueue=[];
 
     // pozycje kluczowe
@@ -1235,9 +1478,9 @@ class Setup extends Phaser.Scene{
     const stp=iso(this.staging.gx,this.staging.gy,0);
     this.stageMark=this.add.image(stp.x,stp.y,'marker').setOrigin(0.5,0.5).setScale(0.85).setTint(C.gold).setAlpha(0.5).setDepth(tdepth(this.staging.gx,this.staging.gy,-9));
     this.tweens.add({targets:this.stageMark,alpha:0.9,yoyo:true,repeat:-1,duration:700});
-    this.stageLabel=this.add.text(stp.x,stp.y-42,t('staging'),{fontFamily:'Segoe UI',fontSize:'14px',color:'#ffe487',fontStyle:'bold',backgroundColor:'#000a',padding:{x:6,y:3}}).setOrigin(0.5).setDepth(96000);
+    this.stageLabel=this.add.text(stp.x,stp.y-42,t('staging'),{fontFamily:FONT,fontSize:'14px',color:'#ffe487',fontStyle:'bold',backgroundColor:'#000a',padding:{x:6,y:3}}).setOrigin(0.5).setDepth(96000);
     // etykieta auta
-    this.carLabel=this.add.text(cp.x,cp.y-124,t('carPickup'),{fontFamily:'Segoe UI',fontSize:'13px',color:'#fff',fontStyle:'bold',backgroundColor:'#000a',padding:{x:6,y:3}}).setOrigin(0.5).setDepth(96000);
+    this.carLabel=this.add.text(cp.x,cp.y-124,t('carPickup'),{fontFamily:FONT,fontSize:'13px',color:'#fff',fontStyle:'bold',backgroundColor:'#000a',padding:{x:6,y:3}}).setOrigin(0.5).setDepth(96000);
 
     // markery celów (duchy)
     this.markerLayer=this.add.container(0,0);
@@ -1246,7 +1489,6 @@ class Setup extends Phaser.Scene{
     // gracz
     this.px=this.staging.gx; this.py=this.staging.gy+1.5; this.facingBack=false; this.flip=false; this.bob=0;
     this.player=this.add.image(0,0,'karol').setOrigin(0.5,1).setScale(1.2);
-    this.playerShadow=this.add.image(0,0,'soft').setTint(0).setAlpha(0.3).setOrigin(0.5,0.5);
     this.carrySprite=this.add.image(0,0,'bag').setOrigin(0.5,1).setScale(1).setVisible(false);
 
     this.buildHUD();
@@ -1294,7 +1536,7 @@ class Setup extends Phaser.Scene{
       const carryingThis = this.carry && this.carry.id===s.id;
       const m=this.add.image(p.x,p.y,'marker').setOrigin(0.5,0.5).setScale(0.55).setAlpha(carryingThis?0.95:0.7).setTint(carryingThis?C.green:0xffe487).setDepth(88000);
       this.markerLayer.add(m);
-      const t=this.add.text(p.x,p.y-16,s.label,{fontFamily:'Segoe UI',fontSize:'13px',color:carryingThis?'#b6ffd0':'#ffe487',fontStyle:'bold',backgroundColor:'#000a',padding:{x:5,y:2}}).setOrigin(0.5).setDepth(96000).setAlpha(carryingThis?1:0.95);
+      const t=this.add.text(p.x,p.y-16,s.label,{fontFamily:FONT,fontSize:'13px',color:carryingThis?'#b6ffd0':'#ffe487',fontStyle:'bold',backgroundColor:'#000a',padding:{x:5,y:2}}).setOrigin(0.5).setDepth(96000).setAlpha(carryingThis?1:0.95);
       this.markerLayer.add(t);
     });
   }
@@ -1328,22 +1570,22 @@ class Setup extends Phaser.Scene{
   /* ---------- HUD ---------- */
   buildHUD(){
     this.add.rectangle(0,0,GW,38,0x000000,0.5).setOrigin(0,0).setDepth(90000);
-    this.scoreText=this.add.text(14,9,'★ 0',{fontFamily:'Segoe UI',fontSize:'22px',color:'#ffe487',fontStyle:'bold'}).setDepth(90001);
-    this.clockText=this.add.text(GW/2,9,t('guestsIn')+this.fmt(SETUP_TIME),{fontFamily:'Segoe UI',fontSize:'22px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5,0).setDepth(90001);
+    this.scoreText=this.add.text(14,9,'★ 0',{fontFamily:FONT,fontSize:'22px',color:'#ffe487',fontStyle:'bold'}).setDepth(90001);
+    this.clockText=this.add.text(GW/2,9,t('guestsIn')+this.fmt(SETUP_TIME),{fontFamily:FONT,fontSize:'22px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5,0).setDepth(90001);
     // mute
     this.muteBtn=emo(this,GW-14,9,Audio.isMuted()?'🔇':'🔊',22).setOrigin(1,0).setDepth(90001).setInteractive();
     this.muteBtn.on('pointerdown',()=>{ const m=Audio.toggleMute(); this.muteBtn.setText(m?'🔇':'🔊'); });
     addPauseBtn(this);
 
     // checklist
-    this.checkText=this.add.text(14,46,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#dfe',lineSpacing:4,fontStyle:'bold'}).setDepth(90001).setShadow(1,1,'#000',2);
+    this.checkText=this.add.text(14,46,'',{fontFamily:FONT,fontSize:'16px',color:'#dfe',lineSpacing:4,fontStyle:'bold'}).setDepth(90001).setShadow(1,1,'#000',2);
     // hint
     this.hintBar=this.add.rectangle(GW/2,GH-28,GW-40,34,0x000000,0.55).setDepth(90000);
-    this.hintText=this.add.text(GW/2,GH-28,'',{fontFamily:'Segoe UI',fontSize:'18px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
+    this.hintText=this.add.text(GW/2,GH-28,'',{fontFamily:FONT,fontSize:'18px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
     // prompt akcji
-    this.promptText=this.add.text(0,0,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#fff',backgroundColor:'#000a',padding:{x:8,y:4}}).setOrigin(0.5,1).setDepth(95000).setVisible(false);
+    this.promptText=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'16px',color:'#fff',backgroundColor:'#000a',padding:{x:8,y:4}}).setOrigin(0.5,1).setDepth(95000).setVisible(false);
     // tip
-    this.tipText=this.add.text(GW/2,70,'',{fontFamily:'Segoe UI',fontSize:'18px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5).setDepth(95001).setAlpha(0).setShadow(0,0,'#00ffcc',8);
+    this.tipText=this.add.text(GW/2,70,'',{fontFamily:FONT,fontSize:'18px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5).setDepth(95001).setAlpha(0).setStroke('#05050d',5);
     this.refreshHUD();
   }
   refreshHUD(){
@@ -1366,29 +1608,18 @@ class Setup extends Phaser.Scene{
   }
   flashTip(t){ this.tipText.setText(t).setAlpha(1); this.tweens.killTweensOf(this.tipText); this.tweens.add({targets:this.tipText,alpha:0,delay:1300,duration:600}); }
   addScore(n){ this.score+=n; this.refreshHUD(); }
-  floatText(gx,gy,t,col){ const p=iso(gx,gy,30); const o=this.add.text(p.x,p.y,t,{fontFamily:'Segoe UI',fontSize:'14px',color:col,fontStyle:'bold'}).setOrigin(0.5).setDepth(96000);
+  floatText(gx,gy,t,col){ const p=iso(gx,gy,30); const o=this.add.text(p.x,p.y,t,{fontFamily:FONT,fontSize:'14px',color:col,fontStyle:'bold'}).setOrigin(0.5).setDepth(96000);
     this.tweens.add({targets:o,y:p.y-26,alpha:0,duration:650,onComplete:()=>o.destroy()}); }
 
   /* ---------- JUICE ---------- */
-  burstAt(x,y,col,n){ n=n||12;
-    for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, sp=Phaser.Math.Between(18,60);
-      const c=this.add.circle(x,y,Phaser.Math.Between(2,4),col,1).setDepth(96500);
-      this.tweens.add({targets:c,x:x+Math.cos(a)*sp,y:y+Math.sin(a)*sp-12,alpha:0,scale:0.2,duration:Phaser.Math.Between(340,640),ease:'Quad.out',onComplete:()=>c.destroy()}); }
-    const f=this.add.circle(x,y,9,0xffffff,0.7).setDepth(96400); this.tweens.add({targets:f,scale:2.6,alpha:0,duration:240,onComplete:()=>f.destroy()}); }
-  footDust(){ const sh=iso(this.px,this.py,0); const d=this.add.ellipse(sh.x,sh.y,11,5,0xffffff,0.16).setDepth(tdepth(this.px,this.py,-2));
-    this.tweens.add({targets:d,scaleX:2.1,scaleY:2.1,alpha:0,duration:480,onComplete:()=>d.destroy()}); }
+  burstAt(x,y,col,n){ burst(this,x,y,col,n); }
+  footDust(){ const p=iso(this.px,this.py,0); part(this,'dot',p.x,p.y-2,{alpha:0.16,scale:0.4,end:2.2,vy:-8,life:480,depth:tdepth(this.px,this.py,-2)}); }
   shake(d,i){ this.cameras.main.shake(d||140,i||0.005); }
 
   /* ---------- DYNAMICZNE ŚWIATŁO ---------- */
-  addLightGlow(s){ const p=iso(s.gx,s.gy,s.z); const glow=this.add.image(p.x,p.y,'soft').setTint(0x33e0ff).setAlpha(0.16).setScale(1.1).setDepth(tdepth(s.gx,s.gy,2));
-    this.tweens.add({targets:glow,alpha:0.28,scale:1.3,yoyo:true,repeat:-1,duration:900,ease:'Sine.inOut'});
-    const fp=iso(s.gx,s.gy,0); const pool=this.add.ellipse(fp.x,fp.y+18,110,54,0x33e0ff,0.0).setDepth(tdepth(s.gx,s.gy,-3));
-    (this.lightFX=this.lightFX||[]).push({id:s.id,glow,pool,on:false}); }
-  lightOn(id){ const fx=(this.lightFX||[]).find(f=>f.id===id); if(!fx||fx.on) return; fx.on=true;
-    this.tweens.add({targets:fx.glow,alpha:0.5,scale:1.7,duration:300}); this.tweens.add({targets:fx.pool,fillAlpha:0.22,duration:300});
-    this.ensureDisco(); }
-  ensureDisco(){ if(this._disco) return; const pal=[0x33e0ff,0xff2e8b,0xffe487,0x46d67a,0x9b5cff]; let k=0;
-    this._disco=this.time.addEvent({delay:360,loop:true,callback:()=>{ k++; (this.lightFX||[]).filter(f=>f.on).forEach((f,j)=>{ const c=pal[(k+j)%pal.length]; f.glow.setTint(c); f.pool.setFillStyle(c, f.pool.fillAlpha); }); }}); }
+  addLightGlow(s){ addLamp(this,s); }
+  lightOn(id){ const f=this.fx.lamps.find(l=>l.id===id); if(!f||f.on) return; f.on=true; this.ensureDisco(); }
+  ensureDisco(){ if(!this._disco) this._disco=lampShow(this,700,()=>[0x33e0ff,0xff2e8b,0xffe487,0x46d67a,0x9b5cff]); }
   // konsola pod prądem = stół DJ podłączony do gniazdka
   powered(){ return this.cables.includes('djtable'); }
   // światła świecą tylko gdy podłączone do konsoli (DMX) ORAZ konsola do prądu;
@@ -1399,11 +1630,7 @@ class Setup extends Phaser.Scene{
   notesOn(id){ this.noteFX=this.noteFX||{}; if(this.noteFX[id]) return;
     const s=this.slots.find(x=>x.id===id); if(!s) return;
     this.noteFX[id]=this.time.addEvent({delay:640,loop:true,callback:()=>this.spawnNote(s)}); this.spawnNote(s); }
-  spawnNote(s){ const top=iso(s.gx,s.gy,s.z+18);
-    const glyph=Phaser.Utils.Array.GetRandom(['♪','♫','🎵','🎶']);
-    const col=Phaser.Utils.Array.GetRandom(['#33e0ff','#ff2e8b','#ffe487','#46d67a','#9b5cff']);
-    const n=this.add.text(top.x+Phaser.Math.Between(-8,8),top.y,glyph,{fontFamily:'Segoe UI',fontSize:Phaser.Math.Between(16,24)+'px',color:col,fontStyle:'bold'}).setOrigin(0.5).setDepth(95500);
-    this.tweens.add({targets:n,y:n.y-Phaser.Math.Between(60,90),x:n.x+Phaser.Math.Between(-18,18),alpha:0,duration:1300,ease:'Sine.out',onComplete:()=>n.destroy()}); }
+  spawnNote(s){ const top=iso(s.gx,s.gy,s.z+18); noteFx(this,top.x,top.y,Phaser.Utils.Array.GetRandom([0x33e0ff,0xff2e8b,0xffe487,0x46d67a,0x9b5cff])); }
   buildControls(){
     this.cursors=this.input.keyboard.createCursorKeys();
     this.keys=this.input.keyboard.addKeys('W,A,S,D,SPACE');
@@ -1415,14 +1642,14 @@ class Setup extends Phaser.Scene{
     this.joyBase=this.add.circle(0,0,58,0xffffff,0.10).setStrokeStyle(2,0xffffff,0.3).setScrollFactor(0).setDepth(95000).setVisible(false);
     this.joyKnob=this.add.circle(0,0,30,C.neon,0.5).setScrollFactor(0).setDepth(95001).setVisible(false);
     this.joyId=null;
-    this.input.on('pointerdown',p=>{ if(this.modalOpen) return; if(p.x<GW*0.45&&this.joyId===null){ this.joyId=p.id; this.joyO={x:p.x,y:p.y}; this.joyBase.setPosition(p.x,p.y).setVisible(true); this.joyKnob.setPosition(p.x,p.y).setVisible(true);} });
-    this.input.on('pointermove',p=>{ if(p.id!==this.joyId) return; let dx=p.x-this.joyO.x,dy=p.y-this.joyO.y; const l=Math.hypot(dx,dy),m=58; if(l>m){dx=dx/l*m;dy=dy/l*m;} this.joyKnob.setPosition(this.joyO.x+dx,this.joyO.y+dy); this.joy={x:dx/m,y:dy/m}; });
+    this.input.on('pointerdown',p=>{ if(this.modalOpen) return; const x=p.x/Q.K, y=p.y/Q.K; if(x<GW*0.45&&this.joyId===null){ this.joyId=p.id; this.joyO={x,y}; this.joyBase.setPosition(x,y).setVisible(true); this.joyKnob.setPosition(x,y).setVisible(true);} });
+    this.input.on('pointermove',p=>{ if(p.id!==this.joyId) return; let dx=p.x/Q.K-this.joyO.x,dy=p.y/Q.K-this.joyO.y; const l=Math.hypot(dx,dy),m=58; if(l>m){dx=dx/l*m;dy=dy/l*m;} this.joyKnob.setPosition(this.joyO.x+dx,this.joyO.y+dy); this.joy={x:dx/m,y:dy/m}; });
     const end=p=>{ if(p.id===this.joyId){ this.joyId=null; this.joy={x:0,y:0}; this.joyBase.setVisible(false); this.joyKnob.setVisible(false);} };
     this.input.on('pointerup',end); this.input.on('pointerupoutside',end);
   }
   buildActBtn(){
     const b=this.add.circle(GW-78,GH-88,56,C.gold,0.34).setStrokeStyle(3,C.gold).setScrollFactor(0).setDepth(95000).setInteractive();
-    const lbl=this.add.text(GW-78,GH-88,t('btnAction'),{fontFamily:'Segoe UI',fontSize:'15px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(95001);
+    const lbl=this.add.text(GW-78,GH-88,t('btnAction'),{fontFamily:FONT,fontSize:'15px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(95001);
     const press=()=>{ b.setFillStyle(C.gold,0.75).setScale(0.9); lbl.setScale(0.9); };
     const release=()=>{ b.setFillStyle(C.gold,0.32).setScale(1); lbl.setScale(1); };
     b.on('pointerdown',()=>{ this.actionQueued=true; this.holding=true; press(); });
@@ -1565,10 +1792,11 @@ class Setup extends Phaser.Scene{
     Audio.sfx('phase'); this.flashTip(t('cablesTidy')); }
   takeEmpty(b){ b.taken=true; b.sprite.destroy(); this.carry={kind:'emptybag'}; Audio.sfx('pick'); }
   returnBag(){ this.carry=null; this.returned++; Audio.sfx('place'); this.addScore(8); this.phaseDoneCheck(); this.refreshHUD(); }
-  changeToFrak(){ this.changed=true; this.player.setTexture(this.facingBack?'karolFrak_b':'karolFrak'); Audio.sfx('phase'); this.flashTip(t('guestsEnter')); this.refreshHUD();
+  changeToFrak(){ this.changed=true; this.player.an.key='karolFrak'; Audio.sfx('phase'); this.flashTip(t('guestsEnter')); this.refreshHUD();
     this.spawnGuests(); this.time.delayedCall(3000,()=>this.finish()); }
   // FINAŁ: goście wchodzą drzwiami po dywanie na salę
-  spawnGuests(){ const keys=['manager','photo','camera','booth','barman','manager','photo','barman','camera','booth'];
+  spawnGuests(){ this.time.delayedCall(1500,()=>confetti(this,100));
+    const keys=['manager','photo','camera','booth','barman','manager','photo','barman','camera','booth'];
     for(let i=0;i<10;i++){ const k=keys[i%keys.length];
       const door=iso(5+(Math.random()*1.6-0.8),-2.8,0);
       const tg={gx:1.6+Math.random()*8.8, gy:2.2+Math.random()*5}; const tp=iso(tg.gx,tg.gy,0);
@@ -1576,8 +1804,8 @@ class Setup extends Phaser.Scene{
       const dur=1400+Math.random()*1000;
       this.tweens.add({targets:spr,x:tp.x,y:tp.y,duration:dur,delay:i*120,ease:'Sine.inOut'});
       this.tweens.add({targets:spr,scaleY:1.06,yoyo:true,repeat:-1,duration:200,delay:i*120});   // dreptanie
-      this.time.delayedCall(i*120+dur+30,()=>{ Audio.sfx('ding'); const e=emo(this,tp.x,tp.y-62,Phaser.Utils.Array.GetRandom(['👏','🎉','🥳','❤️','✨']),22).setOrigin(0.5).setDepth(96000);
-        this.tweens.add({targets:e,y:tp.y-84,alpha:0,duration:1200,onComplete:()=>e.destroy()}); });
+      this.time.delayedCall(i*120+dur+30,()=>{ Audio.sfx('ding'); spr.mode='dance'; cheerFor([spr],900); const e=emo(this,tp.x,tp.y-84,Phaser.Utils.Array.GetRandom(['👏','🎉','🥳','❤️','✨']),22).setOrigin(0.5).setDepth(96000);
+        this.tweens.add({targets:e,y:tp.y-106,alpha:0,duration:1200,onComplete:()=>e.destroy()}); });
     }
   }
 
@@ -1586,8 +1814,8 @@ class Setup extends Phaser.Scene{
     const add=o=>{ this.modalObjs.push(o); return o; };
     add(this.add.rectangle(GW/2,GH/2,GW,GH,0x05050d,0.84).setScrollFactor(0).setDepth(D).setInteractive());
     add(this.add.rectangle(GW/2,GH/2,860,510,0x141022,0.98).setScrollFactor(0).setStrokeStyle(3,C.gold).setDepth(D+1));
-    add(this.add.text(GW/2,GH/2-226,t('dressTitle'),{fontFamily:'Segoe UI',fontSize:'28px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
-    add(this.add.text(GW/2,GH/2-196,t('dressSub'),{fontFamily:'Segoe UI',fontSize:'16px',color:'#c9c9e0'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-226,t('dressTitle'),{fontFamily:FONT,fontSize:'28px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-196,t('dressSub'),{fontFamily:FONT,fontSize:'16px',color:'#c9c9e0'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
     const mx=GW/2-200, my=GH/2+200, S=3.8; this.dressMX=mx; this.dressMY=my; this.dressS=S;
     this.dressMcx=mx; this.dressMcy=my-Math.round(76*S*0.46); this.dressR=Math.round(76*S*0.62); // strefa upuszczenia = cały manekin
     add(this.add.image(mx,my,'mannequin').setOrigin(0.5,1).setScale(S).setScrollFactor(0).setDepth(D+2));
@@ -1603,10 +1831,10 @@ class Setup extends Phaser.Scene{
       const chip=add(this.add.container(cx,cy).setScrollFactor(0).setDepth(D+5));
       const box=this.add.rectangle(0,0,bw,bh,0x20203a,1).setStrokeStyle(2,0x555);
       const ic=this.add.image(-bw/2+32,0,'gi_'+g.key).setScale(1.25);
-      const lab=this.add.text(-bw/2+58,0,g.label,{fontFamily:'Segoe UI',fontSize:'17px',color:'#eef',fontStyle:'bold'}).setOrigin(0,0.5);
+      const lab=this.add.text(-bw/2+58,0,g.label,{fontFamily:FONT,fontSize:'17px',color:'#eef',fontStyle:'bold'}).setOrigin(0,0.5);
       chip.add([box,ic,lab]); chip.gkey=g.key; chip.homeX=cx; chip.homeY=cy; chip.placed=false; chip.box=box;
       chip.setInteractive(new Phaser.Geom.Rectangle(-bw/2,-bh/2,bw,bh),Phaser.Geom.Rectangle.Contains); this.input.setDraggable(chip); });
-    this.dressHint=add(this.add.text(GW/2,GH/2+222,'',{fontFamily:'Segoe UI',fontSize:'17px',color:'#ff6b6b',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+3));
+    this.dressHint=add(this.add.text(GW/2,GH/2+222,'',{fontFamily:FONT,fontSize:'17px',color:'#ff6b6b',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+3));
     this._dragMove=(p,o,x,y)=>{ if(o.gkey&&!o.placed){ o.x=x; o.y=y; o.setDepth(D+20); } };
     this._dragEnd=(p,o)=>{ if(o.gkey&&!o.placed) this.onDressDrop(o,D); };
     this.input.on('drag',this._dragMove); this.input.on('dragend',this._dragEnd);
@@ -1630,21 +1858,21 @@ class Setup extends Phaser.Scene{
     const add=o=>{ this.modalObjs.push(o); return o; };
     add(this.add.rectangle(GW/2,GH/2,GW,GH,0x05050d,0.84).setScrollFactor(0).setDepth(D).setInteractive());
     add(this.add.rectangle(GW/2,GH/2,900,520,0x141022,0.98).setScrollFactor(0).setStrokeStyle(3,C.gold).setDepth(D+1));
-    add(this.add.text(GW/2,GH/2-234,t('mgrTitle'),{fontFamily:'Segoe UI',fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
-    add(this.add.text(GW/2,GH/2-204,t('mgrSub'),{fontFamily:'Segoe UI',fontSize:'16px',color:'#c9c9e0'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-234,t('mgrTitle'),{fontFamily:FONT,fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-204,t('mgrSub'),{fontFamily:FONT,fontSize:'16px',color:'#c9c9e0'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
     const correct=t('blk');
     const sx=GW/2-175, sy=GH/2-150, sh=60, bw=340, bh=52;
     this.mgrSlots=[];
     for(let i=0;i<6;i++){ const y=sy+i*sh;
-      add(this.add.text(sx-bw/2-24,y,(i+1)+'.',{fontFamily:'Segoe UI',fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
+      add(this.add.text(sx-bw/2-24,y,(i+1)+'.',{fontFamily:FONT,fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
       const box=add(this.add.rectangle(sx,y,bw,bh,0x1b1830,1).setStrokeStyle(2,0x3a3a4a).setScrollFactor(0).setDepth(D+2));
       this.mgrSlots.push({x:sx,y,box,tile:null,idx:i}); }
     const tx=GW/2+210, ty=sy;
-    this.mgrHint=add(this.add.text(GW/2,GH/2+232,'',{fontFamily:'Segoe UI',fontSize:'18px',color:'#ff6b6b',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+3));
+    this.mgrHint=add(this.add.text(GW/2,GH/2+232,'',{fontFamily:FONT,fontSize:'18px',color:'#ff6b6b',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+3));
     Phaser.Utils.Array.Shuffle([0,1,2,3,4,5]).forEach((ci,row)=>{ const y=ty+row*sh;
       const cont=add(this.add.container(tx,y).setScrollFactor(0).setDepth(D+5));
       const r=this.add.rectangle(0,0,bw,bh,0x2a2747,1).setStrokeStyle(2,C.gold,0.6);
-      const t=this.add.text(0,0,correct[ci],{fontFamily:'Segoe UI',fontSize:'16px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5);
+      const t=this.add.text(0,0,correct[ci],{fontFamily:FONT,fontSize:'16px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5);
       cont.add([r,t]); cont.rect=r; cont.correctPos=ci; cont.slot=null; cont.homeX=tx; cont.homeY=y;
       cont.setInteractive(new Phaser.Geom.Rectangle(-bw/2,-bh/2,bw,bh),Phaser.Geom.Rectangle.Contains); this.input.setDraggable(cont); });
     this._dragMove=(p,o,x,y)=>{ if(o.correctPos!=null){ o.x=x; o.y=y; o.setDepth(D+20); } };
@@ -1689,8 +1917,8 @@ class Setup extends Phaser.Scene{
     if(n.state==='enter'){ if(move(n.tgx,n.tgy,2.4)){ n.state='ask'; const p=iso(n.gx,n.gy,40);
         n.bubble=this.add.container(p.x,p.y).setDepth(96000);
         n.bubble.add(this.add.rectangle(0,0,Math.max(170,n.def.req.length*8.4),42,0xffffff,0.96).setStrokeStyle(2,0x333));
-        n.bubble.add(this.add.text(0,-9,n.def.name,{fontFamily:'Segoe UI',fontSize:'13px',color:'#a36',fontStyle:'bold'}).setOrigin(0.5));
-        n.bubble.add(this.add.text(0,8,n.def.req,{fontFamily:'Segoe UI',fontSize:'14px',color:'#222'}).setOrigin(0.5));
+        n.bubble.add(this.add.text(0,-9,n.def.name,{fontFamily:FONT,fontSize:'13px',color:'#a36',fontStyle:'bold'}).setOrigin(0.5));
+        n.bubble.add(this.add.text(0,8,n.def.req,{fontFamily:FONT,fontSize:'14px',color:'#222'}).setOrigin(0.5));
         // marker celu (nie dla NPC z modalem — wtedy podchodzisz do NPC)
         if(!n.def.modal){ const tp=iso(n.def.target.gx,n.def.target.gy,2); n.tmark=this.add.image(tp.x,tp.y,'marker').setScale(0.5).setTint(C.pink).setAlpha(0.7).setDepth(tdepth(n.def.target.gx,n.def.target.gy,-6));
           this.tweens.add({targets:n.tmark,alpha:0.25,yoyo:true,repeat:-1,duration:500}); }
@@ -1713,12 +1941,12 @@ class Setup extends Phaser.Scene{
     this.registry.set('stars',stars); this.registry.set('finalScore',this.score);
     this.registry.set('late',this.late); this.registry.set('npcDone',this.npcDone);
     this.registry.set('mode','setup'); this.registry.set('lastScene','Setup');
-    this.cameras.main.fade(500,5,5,12); this.time.delayedCall(520,()=>this.scene.start('Result'));
+    endCine(this); this.cameras.main.fade(500,5,5,12); this.time.delayedCall(520,()=>this.scene.start('Result'));
   }
 
   /* ---------- UPDATE ---------- */
   update(time,delta){
-    if(this.done||this.modalOpen){ return; }
+    if(this.done||this.modalOpen){ this.player.moving=false; return; }
     const dt=delta;
     // wejście (ekran-intent)
     let ix=0,iy=0;
@@ -1735,12 +1963,10 @@ class Setup extends Phaser.Scene{
     }
     this.bob = moving ? this.bob+dt*0.012 : 0;
     // render gracza
-    const baseTex = this.changed?'karolFrak':'karol';
-    this.player.setTexture(this.facingBack?baseTex+'_b':baseTex).setFlipX(this.flip);
-    const pp=iso(this.px,this.py, moving?Math.abs(Math.sin(this.bob))*3:0);
+    Object.assign(this.player,{moving,back:this.facingBack,carry:!!this.carry}).setFlipX(this.flip);   // klatkę dobiera charTick
+    const pp=iso(this.px,this.py,0);
     this.player.setPosition(pp.x,pp.y).setDepth(tdepth(this.px,this.py,5));
-    const sh=iso(this.px,this.py,0); this.playerShadow.setPosition(sh.x,sh.y).setScale(1.1,0.5).setDepth(tdepth(this.px,this.py,-1));
-    if(this.carry){ this.carrySprite.setVisible(true).setPosition(pp.x,pp.y-30).setDepth(tdepth(this.px,this.py,6));
+    if(this.carry){ this.carrySprite.setVisible(true).setPosition(pp.x,pp.y-58).setDepth(tdepth(this.px,this.py,6));
       if(this.carry.kind==='bag') this.carrySprite.setTexture('bag'); else if(this.carry.kind==='emptybag') this.carrySprite.setTexture('bagEmpty'); }
     else this.carrySprite.setVisible(false);
 
@@ -1748,7 +1974,7 @@ class Setup extends Phaser.Scene{
     goalArrow(this,this.getGoal());
     const ctx=this.getContext();
     const keyHint=this.sys.game.device.input.touch?t('keyAction'):t('keySpace');
-    if(ctx){ this.promptText.setText(keyHint+ctx.label).setPosition(pp.x,pp.y-52).setVisible(true); }
+    if(ctx){ this.promptText.setText(keyHint+ctx.label).setPosition(pp.x,pp.y-(this.carry?96:84)).setVisible(true); }
     else this.promptText.setVisible(false);
 
     // akcja
@@ -1794,10 +2020,10 @@ class Dance extends Phaser.Scene{
 
     // style muzyczne
     this.genres=[
-      {id:'disco',    col:0xff2e8b, hex:'#ff2e8b', label:t('mus_disco')},
-      {id:'romantic', col:0x9b5cff, hex:'#9b5cff', label:t('mus_rom')},
-      {id:'hype',     col:0xff9f45, hex:'#ff9f45', label:t('mus_hype')},
-      {id:'chill',    col:0x33e0ff, hex:'#33e0ff', label:t('mus_chill')}
+      {id:'disco',    col:0xff2e8b, icon:'ic_disco', hex:'#ff2e8b', label:t('mus_disco')},
+      {id:'romantic', col:0x9b5cff, icon:'ic_heartP', hex:'#9b5cff', label:t('mus_rom')},
+      {id:'hype',     col:0xff9f45, icon:'ic_fire', hex:'#ff9f45', label:t('mus_hype')},
+      {id:'chill',    col:0x33e0ff, icon:'ic_chill', hex:'#33e0ff', label:t('mus_chill')}
     ];
     this.curGenre=this.genres[0];
 
@@ -1833,19 +2059,13 @@ class Dance extends Phaser.Scene{
     // van ekipy zaparkowany przed wejściem (jak w minigrze 1)
     const cp=iso(6,-2.2,0); this.add.image(cp.x,cp.y,'car').setOrigin(0.5,1).setDepth(tdepth(6,-2.2,5));
 
-    // dyskotekowe światła (lampy pracują cały wieczór)
-    this.lightFX=[];
-    [{gx:3,gy:6.5,z:26},{gx:9,gy:6.5,z:26}].forEach(s=>{
-      const p=iso(s.gx,s.gy,s.z); const glow=this.add.image(p.x,p.y,'soft').setTint(0x33e0ff).setAlpha(0.4).setScale(1.6).setDepth(tdepth(s.gx,s.gy,2));
-      const fp=iso(s.gx,s.gy,0); const pool=this.add.ellipse(fp.x,fp.y+18,110,54,0x33e0ff,0.2).setDepth(tdepth(s.gx,s.gy,-3));
-      this.lightFX.push({glow,pool}); });
-    const pal=[0x33e0ff,0xff2e8b,0xffe487,0x46d67a,0x9b5cff]; let dk=0;
-    this._disco=this.time.addEvent({delay:360,loop:true,callback:()=>{ dk++; this.lightFX.forEach((f,j)=>{ const c=pal[(dk+j)%pal.length]; f.glow.setTint(c); f.pool.setFillStyle(c,f.pool.fillAlpha); }); }});
+    // dyskotekowe światła (lampy pracują cały wieczór) — w kolorze granego stylu
+    [{gx:3,gy:6.5,z:26},{gx:9,gy:6.5,z:26}].forEach(l=>addLamp(this,l,true));
+    this._disco=lampShow(this,900,()=>[this.curGenre.col,0xffe9c0,this.curGenre.col,{disco:0x33e0ff,romantic:0xff8fb3,hype:0xff2e8b,chill:0x46d67a}[this.curGenre.id]]);
     // nutki z głośników w kolorze aktualnego stylu
     this._notes=this.time.addEvent({delay:700,loop:true,callback:()=>{ if(this.modalOpen||this.done) return;
       [{gx:1.8,gy:2.5},{gx:10.2,gy:2.5}].forEach((s,si)=>{ if(this.spkBroken&&this.spkBroken.idx===si) return; if(Math.random()<0.6) return; const top=iso(s.gx,s.gy,44);
-        const n=this.add.text(top.x+Phaser.Math.Between(-8,8),top.y,Phaser.Utils.Array.GetRandom(['♪','♫','🎵']),{fontFamily:'Segoe UI',fontSize:Phaser.Math.Between(15,22)+'px',color:this.curGenre.hex,fontStyle:'bold'}).setOrigin(0.5).setDepth(95500);
-        this.tweens.add({targets:n,y:n.y-Phaser.Math.Between(55,85),x:n.x+Phaser.Math.Between(-16,16),alpha:0,duration:1300,ease:'Sine.out',onComplete:()=>n.destroy()}); }); }});
+        noteFx(this,top.x,top.y,this.curGenre.col); }); }});
 
     // grupy gości (klastry) — każda ma chmurkę z preferencją muzyczną
     const guestPool=['guestA','guestB','guestC','guestD','guestE','manager','photo','barman'];
@@ -1855,19 +2075,19 @@ class Dance extends Phaser.Scene{
       const sprites=offs.map((o,i)=>{ const gx=sp.gx+o[0],gy=sp.gy+o[1]; const p=iso(gx,gy,0);
         const key=guestPool[(ci*3+i)%guestPool.length];
         const s=this.add.image(p.x,p.y,key).setOrigin(0.5,1).setScale(1.05).setDepth(tdepth(gx,gy,4)).setFlipX(i%2===1);
-        const tw=this.tweens.add({targets:s,scaleY:1.13,yoyo:true,repeat:-1,duration:260,delay:i*90});
+        const tw=this.tweens.add({targets:s,scaleY:1.07,yoyo:true,repeat:-1,duration:260,delay:i*90}); s.mode='dance';
         return {s,tw}; });
-      const bp=iso(sp.gx,sp.gy,86);
+      const bp=iso(sp.gx,sp.gy,98);
       const bub=this.add.container(bp.x,bp.y).setDepth(96000);
-      const rect=this.add.rectangle(0,0,128,32,0xffffff,0.95).setStrokeStyle(2,0x333333);
-      const note=this.add.text(-50,0,'♪',{fontFamily:'Segoe UI',fontSize:'19px',color:'#000',fontStyle:'bold'}).setOrigin(0.5);
-      const lab=this.add.text(6,0,'',{fontFamily:'Segoe UI',fontSize:'14px',color:'#222',fontStyle:'bold'}).setOrigin(0.5);
+      const rect=this.add.rectangle(0,0,40,30,0xffffff,0.95).setStrokeStyle(2,0x333333);
+      const note=this.add.image(0,0,'ic_disco').setScale(0.75);
+      const lab=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'14px',color:'#222',fontStyle:'bold'}).setOrigin(0,0.5).setVisible(false);
       // pasek zapału grupy (widać, kiedy potrzebują zachęty)
-      const zealBg=this.add.rectangle(0,21,52,6,0x000000,0.6).setStrokeStyle(1,0x555566);
-      const zealFill=this.add.rectangle(-25,21,50,4,0x46d67a,1).setOrigin(0,0.5);
+      const zealBg=this.add.rectangle(0,20,40,6,0x000000,0.6).setStrokeStyle(1,0x555566);
+      const zealFill=this.add.rectangle(-19,20,38,4,0x46d67a,1).setOrigin(0,0.5);
       const needy=emo(this,0,42,'👏',20).setOrigin(0.5).setVisible(false);
       bub.add([rect,note,lab,zealBg,zealFill,needy]);
-      const c={gx:sp.gx,gy:sp.gy,pref:'disco',sprites,bub,rect,note,lab,zealFill,needy,zeal:80,changeT:0,request:false};
+      const c={gx:sp.gx,gy:sp.gy,showT:0,open:null,pref:'disco',sprites,bub,rect,note,lab,zealFill,needy,zeal:80,changeT:0,request:false};
       c.needyTw=this.tweens.add({targets:needy,scale:{from:1,to:1.45},y:{from:42,to:34},yoyo:true,repeat:-1,duration:340,paused:true});
       return c;
     });
@@ -1878,7 +2098,6 @@ class Dance extends Phaser.Scene{
     // gracz — Karol już we fraku (prowadzi wesele)
     this.px=5.5; this.py=4.2; this.facingBack=false; this.flip=false; this.bob=0;
     this.player=this.add.image(0,0,'karolFrak').setOrigin(0.5,1).setScale(1.2);
-    this.playerShadow=this.add.image(0,0,'soft').setTint(0).setAlpha(0.3).setOrigin(0.5,0.5);
 
     // ambient — drobinki światła
     for(let i=0;i<(IS_MOBILE?7:16);i++){ const sx=Phaser.Math.Between(150,1050), sy=Phaser.Math.Between(130,540);
@@ -1959,7 +2178,7 @@ class Dance extends Phaser.Scene{
     else if(this.energy>=25 && this._vigOn){ this._vigOn=false; this.tweens.killTweensOf(this.dangerVig); this.dangerVig.setAlpha(0); }
     // radość dopasowanych grup + sygnał "potrzebują zachęty"
     this.clusters.forEach(c=>{ const on=c.pref===this.curGenre.id;
-      if(!this.congaActive) c.sprites.forEach(sp=>{ sp.tw.timeScale=(on?1.2:0.6)+0.8*c.zeal/100; });
+      if(!this.congaActive) c.sprites.forEach(sp=>{ sp.tw.timeScale=(on?1.2:0.6)+0.8*c.zeal/100; sp.s.mode=c.zeal<35?'idle':'dance'; });
       const needy=c.zeal<35;
       if(needy!==c.needy.visible){ c.needy.setVisible(needy); if(needy){ c.needyTw.resume(); Audio.sfx('err'); } else { c.needyTw.pause(); } }
       if(on && !needy && Math.random()<0.25){ const p=iso(c.gx,c.gy,70);
@@ -1978,11 +2197,14 @@ class Dance extends Phaser.Scene{
   }
 
   /* ---------- CHMURKI PREFERENCJI ---------- */
-  refreshBubble(c,pop){ const g=this.genreById(c.pref);
-    if(c.request && !c.reqAccepted){ c.rect.setStrokeStyle(3,C.gold); c.note.setText('🎵').setColor('#d4af37'); c.lab.setText('?!').setColor('#a36'); }
-    else { c.rect.setStrokeStyle(c.request?3:2, c.request?C.gold:0x333333); c.note.setText('♪').setColor(g.hex); c.lab.setText(g.label).setColor('#222'); }
+  refreshBubble(c,pop){ const g=this.genreById(c.pref), ask=c.request&&!c.reqAccepted;
+    c.rect.setStrokeStyle(c.request?3:2, c.request?C.gold:g.col); c.note.setTexture(ask?'ic_question':g.icon); c.lab.setText(ask?'':g.label).setColor('#222');
+    c.showT=5000; c.open=null;
     if(pop){ c.bub.setScale(0.4); this.tweens.add({targets:c.bub,scale:1,duration:260,ease:'Back.out'}); } }
 
+  // nazwa stylu rozwija się po zmianie i gdy Karol jest blisko; w spoczynku zostaje sama ikona
+  bubbleTick(dt){ this.clusters.forEach(c=>{ c.showT-=dt; const open=!!c.lab.text&&(c.showT>0||this.elapsed<20||Math.hypot(this.px-c.gx,this.py-c.gy)<2);
+      if(open===c.open) return; c.open=open; const w=open?46+c.lab.width:40; c.rect.setSize(w,30).setOrigin(0.5); c.note.x=open?-w/2+20:0; c.lab.setVisible(open).setX(-w/2+36); }); }
   /* ---------- WYDARZENIA ---------- */
   evMark(gx,gy,tint){ const p=iso(gx,gy,2); const m=this.add.image(p.x,p.y,'marker').setScale(0.55).setTint(tint).setAlpha(0.75).setDepth(tdepth(gx,gy,-6));
     this.tweens.add({targets:m,alpha:0.25,yoyo:true,repeat:-1,duration:500}); return m; }
@@ -2074,14 +2296,14 @@ class Dance extends Phaser.Scene{
     Audio.sfx('phase'); this.flashTip(t('evBouquetThrow'));
     const allSprites=[]; ev.gathered.forEach(c=>c.sprites.forEach(sp=>allSprites.push(sp)));
     const chosen=Phaser.Utils.Array.GetRandom(allSprites); ev.catcher=chosen;
-    const from=iso(ev.gx,ev.gy,46);
+    const from=iso(ev.gx,ev.gy,46); { const p=iso(ev.gx,ev.gy,50); cine(this,p.x,p.y,1.3,3600); }
     const tx=chosen.s.x, ty=chosen.s.y-26;
     const bq=emo(this,from.x,from.y,'💐',32).setOrigin(0.5).setDepth(97200);
+    spotlight(this,()=>({x:bq.active?bq.x:tx,y:ty+26}),3200); cheerFor([ev.sprite],900); cheerFor(allSprites.map(a=>a.s),3400);
     // wysoki łuk paraboliczny — w górę i dopiero potem w dół na wybranego gościa
     const dur=1700, arcH=180, prog={t:0};
     const trail=this.time.addEvent({delay:40,loop:true,callback:()=>{ if(!bq.active) return;
-      const s=this.add.circle(bq.x,bq.y+8,3,0xffe487,0.7).setDepth(97100);
-      this.tweens.add({targets:s,alpha:0,scale:0.2,duration:360,onComplete:()=>s.destroy()}); }});
+      part(this,Math.random()<0.4?'petal':'dot',bq.x,bq.y+8,{tint:Math.random()<0.5?0xffb3c8:0xffe487,scale:Math.random()<0.4?1:0.35,g:90,spin:200,life:700,depth:97100}); }});
     this.tweens.add({targets:prog,t:1,duration:dur,ease:'Sine.inOut',
       onUpdate:()=>{ const p=prog.t;
         bq.x=from.x+(tx-from.x)*p; bq.y=from.y+(ty-from.y)*p-Math.sin(p*Math.PI)*arcH; bq.rotation+=0.22; },
@@ -2090,7 +2312,7 @@ class Dance extends Phaser.Scene{
     this.eventsDone++; this.score+=70; this.energy=Math.min(100,this.energy+12); this.addCharge(15);
     this.clusters.forEach(c=>{ c.zeal=Math.min(100,c.zeal+10); });
     Audio.sfx('ding'); this.flashTip(t('evBouquetOk'));
-    const cp={x:ev.catcher.s.x,y:ev.catcher.s.y-20}; this.burstAt(cp.x,cp.y,C.pink,16);
+    const cp={x:ev.catcher.s.x,y:ev.catcher.s.y-20}; this.burstAt(cp.x,cp.y,C.pink,16); petals(this,cp.x,cp.y+60,24);
     ev.gathered.forEach(c=>c.sprites.forEach(sp=>{ this.tweens.add({targets:sp.s,y:sp.s.y-14,yoyo:true,duration:180,ease:'Quad.out'});
       const e=emo(this,sp.s.x+Phaser.Math.Between(-10,10),sp.s.y-24,Phaser.Utils.Array.GetRandom(['🎉','👏','💐','😍']),18).setOrigin(0.5).setDepth(96500);
       this.tweens.add({targets:e,y:e.y-30,alpha:0,duration:900,onComplete:()=>e.destroy()}); }));
@@ -2137,9 +2359,9 @@ class Dance extends Phaser.Scene{
   /* ---------- HUD ---------- */
   buildHUD(){
     this.add.rectangle(0,0,GW,38,0x000000,0.5).setOrigin(0,0).setDepth(90000);
-    this.scoreText=this.add.text(14,9,'★ 0',{fontFamily:'Segoe UI',fontSize:'22px',color:'#ffe487',fontStyle:'bold'}).setDepth(90001);
-    this.evText=this.add.text(140,13,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#c9c9e0',fontStyle:'bold'}).setDepth(90001);
-    this.clockText=this.add.text(GW/2,9,'',{fontFamily:'Segoe UI',fontSize:'20px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5,0).setDepth(90001);
+    this.scoreText=this.add.text(14,9,'★ 0',{fontFamily:FONT,fontSize:'22px',color:'#ffe487',fontStyle:'bold'}).setDepth(90001);
+    this.evText=this.add.text(140,13,'',{fontFamily:FONT,fontSize:'16px',color:'#c9c9e0',fontStyle:'bold'}).setDepth(90001);
+    this.clockText=this.add.text(GW/2,9,'',{fontFamily:FONT,fontSize:'20px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5,0).setDepth(90001);
     this.muteBtn=emo(this,GW-14,9,Audio.isMuted()?'🔇':'🔊',22).setOrigin(1,0).setDepth(90001).setInteractive();
     this.muteBtn.on('pointerdown',()=>{ const m=Audio.toggleMute(); this.muteBtn.setText(m?'🔇':'🔊'); });
     addPauseBtn(this);
@@ -2153,26 +2375,27 @@ class Dance extends Phaser.Scene{
       this.tlSegs.push({rect,icon,start:accS,dur:ph.dur}); accS+=ph.dur; });
     // kursor postępu
     this.tlCursor=this.add.rectangle(this.tlX,tlY,3,tlH+10,0xffe487,1).setDepth(90002);
-    this.tlCursorTip=this.add.text(this.tlX,tlY-tlH,'▼',{fontFamily:'Segoe UI',fontSize:'11px',color:'#ffe487'}).setOrigin(0.5,0.5).setDepth(90002);
+    this.tlCursorTip=this.add.text(this.tlX,tlY-tlH,'▼',{fontFamily:FONT,fontSize:'11px',color:'#ffe487'}).setOrigin(0.5,0.5).setDepth(90002);
     // zapowiedź nadchodzącej fazy
-    this.tlNext=this.add.text(GW/2,84,'',{fontFamily:'Segoe UI',fontSize:'15px',color:'#ffd23f',fontStyle:'bold'}).setOrigin(0.5).setDepth(90002).setVisible(false);
+    this.tlNext=this.add.text(GW/2,84,'',{fontFamily:FONT,fontSize:'15px',color:'#ffd23f',fontStyle:'bold'}).setOrigin(0.5).setDepth(90002).setVisible(false);
     // ===== pasek energii parkietu =====
-    this.add.text(GW/2-214,106,t('d_energy'),{fontFamily:'Segoe UI',fontSize:'14px',color:'#9aa',fontStyle:'bold'}).setOrigin(1,0.5).setDepth(90001);
+    this.add.rectangle(GW/2,106,GW,26,0x05050d,0.5).setDepth(89998);
+    this.add.text(GW/2-214,106,t('d_energy'),{fontFamily:FONT,fontSize:'14px',color:'#9aa',fontStyle:'bold'}).setOrigin(1,0.5).setDepth(90001);
     this.add.rectangle(GW/2,106,424,16,0x000000,0.55).setDepth(90000).setStrokeStyle(1,0x555566);
     this.energyFill=this.add.rectangle(GW/2-210,106,420,10,0xffd23f,1).setOrigin(0,0.5).setDepth(90001);
     // wskaźnik aktualnego stylu
-    this.nowText=this.add.text(GW/2+224,106,'',{fontFamily:'Segoe UI',fontSize:'14px',color:'#fff',fontStyle:'bold'}).setOrigin(0,0.5).setDepth(90001);
+    this.nowText=this.add.text(GW/2+224,106,'',{fontFamily:FONT,fontSize:'14px',color:'#fff',fontStyle:'bold'}).setOrigin(0,0.5).setDepth(90001);
     // miernik wężyka (akcja specjalna)
-    this.congaLbl=this.add.text(14,46,t('d_conga'),{fontFamily:'Segoe UI',fontSize:'14px',color:'#9aa',fontStyle:'bold'}).setDepth(90001);
+    this.congaLbl=this.add.text(14,46,t('d_conga'),{fontFamily:FONT,fontSize:'14px',color:'#9aa',fontStyle:'bold'}).setDepth(90001);
     this.add.rectangle(14,70,104,10,0x000000,0.55).setOrigin(0,0.5).setDepth(90000).setStrokeStyle(1,0x555566);
     this.congaFill=this.add.rectangle(16,70,100,6,0xd4af37,1).setOrigin(0,0.5).setDepth(90001);
     // czerwona winieta ostrzegawcza (energia < 25)
     this.dangerVig=this.add.rectangle(GW/2,GH/2,GW,GH,0xff2222,1).setAlpha(0).setDepth(89000);
     // hint
     this.hintBar=this.add.rectangle(GW/2,GH-28,GW-40,34,0x000000,0.55).setDepth(90000);
-    this.hintText=this.add.text(GW/2,GH-28,'',{fontFamily:'Segoe UI',fontSize:'17px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
-    this.promptText=this.add.text(0,0,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#fff',backgroundColor:'#000a',padding:{x:8,y:4}}).setOrigin(0.5,1).setDepth(95000).setVisible(false);
-    this.tipText=this.add.text(GW/2,134,'',{fontFamily:'Segoe UI',fontSize:'18px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5).setDepth(95001).setAlpha(0).setShadow(0,0,'#00ffcc',8);
+    this.hintText=this.add.text(GW/2,GH-28,'',{fontFamily:FONT,fontSize:'17px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
+    this.promptText=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'16px',color:'#fff',backgroundColor:'#000a',padding:{x:8,y:4}}).setOrigin(0.5,1).setDepth(95000).setVisible(false);
+    this.tipText=this.add.text(GW/2,134,'',{fontFamily:FONT,fontSize:'18px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5).setDepth(95001).setAlpha(0).setStroke('#05050d',5);
     this.refreshHUD();
   }
   refreshHUD(){
@@ -2210,11 +2433,7 @@ class Dance extends Phaser.Scene{
       c.zealFill.setFillStyle(c.zeal<35?0xff5252 : c.zeal<60?0xffd23f : 0x46d67a); });
   }
   flashTip(txt){ this.tipText.setText(txt).setAlpha(1); this.tweens.killTweensOf(this.tipText); this.tweens.add({targets:this.tipText,alpha:0,delay:1600,duration:600}); }
-  burstAt(x,y,col,n){ n=n||12;
-    for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, sp=Phaser.Math.Between(18,60);
-      const c=this.add.circle(x,y,Phaser.Math.Between(2,4),col,1).setDepth(96500);
-      this.tweens.add({targets:c,x:x+Math.cos(a)*sp,y:y+Math.sin(a)*sp-12,alpha:0,scale:0.2,duration:Phaser.Math.Between(340,640),ease:'Quad.out',onComplete:()=>c.destroy()}); }
-    const f=this.add.circle(x,y,9,0xffffff,0.7).setDepth(96400); this.tweens.add({targets:f,scale:2.6,alpha:0,duration:240,onComplete:()=>f.destroy()}); }
+  burstAt(x,y,col,n){ burst(this,x,y,col,n); }
 
   /* ---------- STEROWANIE (jak w minigrze 1) ---------- */
   buildControls(){
@@ -2228,14 +2447,14 @@ class Dance extends Phaser.Scene{
     this.joyBase=this.add.circle(0,0,58,0xffffff,0.10).setStrokeStyle(2,0xffffff,0.3).setScrollFactor(0).setDepth(95000).setVisible(false);
     this.joyKnob=this.add.circle(0,0,30,C.neon,0.5).setScrollFactor(0).setDepth(95001).setVisible(false);
     this.joyId=null;
-    this.input.on('pointerdown',p=>{ if(this.modalOpen) return; if(p.x<GW*0.45&&this.joyId===null){ this.joyId=p.id; this.joyO={x:p.x,y:p.y}; this.joyBase.setPosition(p.x,p.y).setVisible(true); this.joyKnob.setPosition(p.x,p.y).setVisible(true);} });
-    this.input.on('pointermove',p=>{ if(p.id!==this.joyId) return; let dx=p.x-this.joyO.x,dy=p.y-this.joyO.y; const l=Math.hypot(dx,dy),m=58; if(l>m){dx=dx/l*m;dy=dy/l*m;} this.joyKnob.setPosition(this.joyO.x+dx,this.joyO.y+dy); this.joy={x:dx/m,y:dy/m}; });
+    this.input.on('pointerdown',p=>{ if(this.modalOpen) return; const x=p.x/Q.K, y=p.y/Q.K; if(x<GW*0.45&&this.joyId===null){ this.joyId=p.id; this.joyO={x,y}; this.joyBase.setPosition(x,y).setVisible(true); this.joyKnob.setPosition(x,y).setVisible(true);} });
+    this.input.on('pointermove',p=>{ if(p.id!==this.joyId) return; let dx=p.x/Q.K-this.joyO.x,dy=p.y/Q.K-this.joyO.y; const l=Math.hypot(dx,dy),m=58; if(l>m){dx=dx/l*m;dy=dy/l*m;} this.joyKnob.setPosition(this.joyO.x+dx,this.joyO.y+dy); this.joy={x:dx/m,y:dy/m}; });
     const end=p=>{ if(p.id===this.joyId){ this.joyId=null; this.joy={x:0,y:0}; this.joyBase.setVisible(false); this.joyKnob.setVisible(false);} };
     this.input.on('pointerup',end); this.input.on('pointerupoutside',end);
   }
   buildActBtn(){
     const b=this.add.circle(GW-78,GH-88,56,C.gold,0.34).setStrokeStyle(3,C.gold).setScrollFactor(0).setDepth(95000).setInteractive();
-    const lbl=this.add.text(GW-78,GH-88,t('btnAction'),{fontFamily:'Segoe UI',fontSize:'15px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(95001);
+    const lbl=this.add.text(GW-78,GH-88,t('btnAction'),{fontFamily:FONT,fontSize:'15px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(95001);
     const press=()=>{ b.setFillStyle(C.gold,0.75).setScale(0.9); lbl.setScale(0.9); };
     const release=()=>{ b.setFillStyle(C.gold,0.32).setScale(1); lbl.setScale(1); };
     b.on('pointerdown',()=>{ this.actionQueued=true; this.holding=true; press(); });
@@ -2285,7 +2504,7 @@ class Dance extends Phaser.Scene{
     if(this.congaCharge>=100 && !this.congaUsed && !busy && this.phaseIdx!==2 && this.phaseIdx!==4) return {label:t('pConga'),fn:()=>this.startConga()};
     return null;
   }
-  cheer(c){ c.zeal=Math.min(100,c.zeal+45); c.needy.setVisible(false); c.needyTw.pause();
+  cheer(c){ cheerFor(c.sprites.map(sp=>sp.s),1600); c.zeal=Math.min(100,c.zeal+45); c.needy.setVisible(false); c.needyTw.pause();
     this.energy=Math.min(100,this.energy+3); this.score+=5; this.addCharge(4);
     Audio.sfx('ding'); const p=iso(c.gx,c.gy,50); this.burstAt(p.x,p.y,C.neon,8);
     c.sprites.forEach((sp,i)=>{ this.tweens.add({targets:sp.s,y:sp.s.y-14,yoyo:true,duration:150,delay:i*60,ease:'Quad.out'}); });
@@ -2297,7 +2516,8 @@ class Dance extends Phaser.Scene{
     const gp=iso(spot.gx-0.35,spot.gy,0), bp=iso(spot.gx+0.35,spot.gy,0);
     const groom=this.add.image(gp.x,gp.y,'groom').setOrigin(0.5,1).setScale(1.15).setDepth(tdepth(spot.gx-0.35,spot.gy,4));
     const bride=this.add.image(bp.x,bp.y,'bride').setOrigin(0.5,1).setScale(1.15).setDepth(tdepth(spot.gx+0.35,spot.gy,4));
-    this.firstDance={groom,bride,spot,cheered:false};
+    this.firstDance={groom,bride,spot,cheered:false}; [groom,bride].forEach(x=>{ x.mode='dance'; x.style='romantic'; });
+    { const p=iso(spot.gx,spot.gy,40); cine(this,p.x,p.y,1.45,4600); petals(this,p.x,p.y,46); spotlight(this,()=>groom.active?{x:(groom.x+bride.x)/2,y:groom.y}:null,9000); }
     Audio.sfx('ding'); this.flashTip(t('evFirstDance'));
     const sway=(spr,delay)=>this.tweens.add({targets:spr,angle:{from:-6,to:6},yoyo:true,repeat:-1,duration:520,delay,ease:'Sine.inOut'});
     sway(groom,0); sway(bride,260);
@@ -2318,8 +2538,7 @@ class Dance extends Phaser.Scene{
           this.tweens.add({targets:bride,scaleX:baseScale,y:baseY,duration:320,ease:'Bounce.out',onComplete:()=>{
             bride.setDepth(tdepth(spot.gx+0.35,spot.gy,4)); }}); }}); }}); }});
     const sparkle=this.time.addEvent({delay:55,repeat:16,callback:()=>{ if(!bride.active) return;
-      const sp=this.add.circle(bride.x+Phaser.Math.Between(-16,16),bride.y-Phaser.Math.Between(6,30),3,0xffe487,0.75).setDepth(96150);
-      this.tweens.add({targets:sp,alpha:0,scale:0.2,duration:340,onComplete:()=>sp.destroy()}); }});
+      part(this,'dot',bride.x+Phaser.Math.Between(-18,18),bride.y-Phaser.Math.Between(6,60),{tint:0xffe487,alpha:0.8,scale:0.35,end:0.2,vy:-20,life:420,depth:96150}); }});
     this.time.delayedCall(1100,()=>sparkle.remove()); }
   cheerCouple(){ const fd=this.firstDance; if(!fd||fd.cheered) return; fd.cheered=true;
     this.score+=40; this.energy=Math.min(100,this.energy+8); this.addCharge(8);
@@ -2356,22 +2575,22 @@ class Dance extends Phaser.Scene{
     const add=o=>{ this.modalObjs.push(o); return o; };
     add(this.add.rectangle(GW/2,GH/2,GW,GH,0x05050d,0.86).setScrollFactor(0).setDepth(D).setInteractive());
     add(this.add.rectangle(GW/2,GH/2,880,520,0x141022,0.98).setScrollFactor(0).setStrokeStyle(3,C.gold).setDepth(D+1));
-    add(this.add.text(GW/2,GH/2-226,t('mixTitle'),{fontFamily:'Segoe UI',fontSize:'27px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
-    this.mixSubTxt=add(this.add.text(GW/2,GH/2-192,t('mixSub'),{fontFamily:'Segoe UI',fontSize:'16px',color:'#c9c9e0'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-226,t('mixTitle'),{fontFamily:FONT,fontSize:'27px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
+    this.mixSubTxt=add(this.add.text(GW/2,GH/2-192,t('mixSub'),{fontFamily:FONT,fontSize:'16px',color:'#c9c9e0'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+2));
     this.mixStep=1; this.mixBtns=[]; this.mixStep1=[];
     const add1=o=>{ this.modalObjs.push(o); this.mixStep1.push(o); return o; };
     this.genres.forEach((g,i)=>{ const col=i%2, row=(i/2)|0;
       const x=GW/2-160+col*320, y=GH/2-90+row*130;
       const isCur=g.id===this.curGenre.id;
       const box=add1(this.add.rectangle(x,y,280,96,isCur?0x1a1826:0x232040,1).setStrokeStyle(3,isCur?0x444455:g.col).setScrollFactor(0).setDepth(D+3));
-      add1(this.add.text(x-104,y,'♪',{fontFamily:'Segoe UI',fontSize:'40px',color:isCur?'#555':g.hex,fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+4));
-      add1(this.add.text(x-70,y-12,(i+1)+'. '+g.label,{fontFamily:'Segoe UI',fontSize:'21px',color:isCur?'#666':'#fff',fontStyle:'bold'}).setOrigin(0,0.5).setScrollFactor(0).setDepth(D+4));
-      if(isCur) add1(this.add.text(x-70,y+16,t('d_now').replace('♪ ','').replace(': ',''),{fontFamily:'Segoe UI',fontSize:'13px',color:'#666'}).setOrigin(0,0.5).setScrollFactor(0).setDepth(D+4));
+      add1(this.add.image(x-104,y,g.icon).setScale(1.5).setAlpha(isCur?0.35:1).setScrollFactor(0).setDepth(D+4));
+      add1(this.add.text(x-70,y-12,(i+1)+'. '+g.label,{fontFamily:FONT,fontSize:'21px',color:isCur?'#666':'#fff',fontStyle:'bold'}).setOrigin(0,0.5).setScrollFactor(0).setDepth(D+4));
+      if(isCur) add1(this.add.text(x-70,y+16,t('d_now').replace('♪ ','').replace(': ',''),{fontFamily:FONT,fontSize:'13px',color:'#666'}).setOrigin(0,0.5).setScrollFactor(0).setDepth(D+4));
       if(!isCur){ box.setInteractive(); box.on('pointerdown',()=>this.startInsert(g,D));
         this.tweens.add({targets:box,scaleX:1.02,scaleY:1.02,yoyo:true,repeat:-1,duration:900,delay:i*150}); }
       this.mixBtns.push({g,box,isCur}); });
     // zamknięcie (rezygnacja) — tylko w kroku wyboru
-    const mixClose=add1(this.add.text(GW/2+412,GH/2-232,'✕',{fontFamily:'Segoe UI',fontSize:'26px',color:'#9aa',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+4).setInteractive());
+    const mixClose=add1(this.add.text(GW/2+412,GH/2-232,'✕',{fontFamily:FONT,fontSize:'26px',color:'#9aa',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+4).setInteractive());
     mixClose.on('pointerdown',()=>this.closeMix());
     this._mixKey=(ev)=>{ const k=(ev.key||'').toLowerCase();
       if(this.mixStep===1){ const n=parseInt(k,10); if(n>=1&&n<=4){ const b=this.mixBtns[n-1]; if(b&&!b.isCur) this.startInsert(b.g,D); } if(k==='escape') this.closeMix(); }
@@ -2392,7 +2611,7 @@ class Dance extends Phaser.Scene{
     for(let i=0;i<4;i++){ const x=GW/2-180+i*120;
       add(this.add.rectangle(x,(topY+hitY)/2,laneW,hitY-topY+60,0xffffff,0.045).setScrollFactor(0).setDepth(D+3));
       add(this.add.rectangle(x,hitY,laneW,34,this.genres[i].col,0.16).setScrollFactor(0).setDepth(D+4).setStrokeStyle(2,this.genres[i].col,0.8));
-      add(this.add.text(x,hitY+40,laneKeys[i],{fontFamily:'Segoe UI',fontSize:'17px',color:'#9aa',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+4));
+      add(this.add.text(x,hitY+40,laneKeys[i],{fontFamily:FONT,fontSize:'17px',color:'#9aa',fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+4));
       const zone=add(this.add.rectangle(x,(topY+hitY)/2+30,laneW+16,hitY-topY+120,0xffffff,0.001).setScrollFactor(0).setDepth(D+30).setInteractive());
       zone.on('pointerdown',()=>this.judgeLane(i));
       this.lanes.push({x,hitY,topY}); }
@@ -2423,7 +2642,7 @@ class Dance extends Phaser.Scene{
     else { Audio.sfx('err'); best.missed=true; best.hit=false; this.laneFx(lane,t('mixMiss'),'#ff6b6b',D); }
     if(best.hit){ this.burstAt(best.spr.x,best.spr.y,this.genres[ln].col,7); best.spr.destroy(); }
     this.noteJudged(); }
-  laneFx(lane,txt,col,D){ const o=this.add.text(lane.x,lane.hitY-34,txt,{fontFamily:'Segoe UI',fontSize:'16px',color:col,fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+8);
+  laneFx(lane,txt,col,D){ const o=this.add.text(lane.x,lane.hitY-34,txt,{fontFamily:FONT,fontSize:'16px',color:col,fontStyle:'bold'}).setOrigin(0.5).setScrollFactor(0).setDepth(D+8);
     this.modalObjs.push(o); this.tweens.add({targets:o,y:o.y-26,alpha:0,duration:520,onComplete:()=>{ if(o.active)o.destroy(); }}); }
   noteJudged(){ this.mixResolved++;
     if(this.mixResolved>=this.mixTotal){ this.mixStep=3;
@@ -2451,7 +2670,8 @@ class Dance extends Phaser.Scene{
     if(this.spkBroken){ if(this.spkBroken.fx)this.spkBroken.fx.remove(); if(this.spkBroken.mark)this.spkBroken.mark.destroy(); this.spkBroken=null; }
     this.done=true;
     this.promptText.setVisible(false);
-    // ostatni taniec — serca nad parkietem
+    // ostatni taniec — owacje, konfetti i serca nad parkietem
+    cine(this,600,350,1.16,2700); confetti(this,120); this.time.delayedCall(900,()=>confetti(this,80)); cheerFor(this._chars,2600);
     this.clusters.forEach((c,ci)=>{ for(let i=0;i<4;i++){ const p=iso(c.gx,c.gy,60);
       this.time.delayedCall(ci*220+i*260,()=>{ const e=emo(this,p.x+Phaser.Math.Between(-30,30),p.y,Phaser.Utils.Array.GetRandom(['❤️','✨','🎉','💛']),22).setOrigin(0.5).setDepth(96000);
         this.tweens.add({targets:e,y:e.y-50,alpha:0,duration:1400,onComplete:()=>e.destroy()}); }); } });
@@ -2465,12 +2685,12 @@ class Dance extends Phaser.Scene{
     this.registry.set('mode','dance'); this.registry.set('lastScene','Dance'); this.registry.set('avgEnergy',avgE);
     this.registry.set('evTotal',this.evPlan.length+1);
     const bestD=Math.max(this.registry.get('bestDance')||0,this.score); this.registry.set('bestDance',bestD);
-    this.cameras.main.fade(500,5,5,12); this.time.delayedCall(520,()=>this.scene.start('Result'));
+    endCine(this); this.cameras.main.fade(500,5,5,12); this.time.delayedCall(520,()=>this.scene.start('Result'));
   }
 
   /* ---------- UPDATE ---------- */
   update(time,delta){
-    if(this.done||this.modalOpen){ return; }
+    if(this.done||this.modalOpen){ this.player.moving=false; return; }
     const dt=delta;
     let ix=0,iy=0;
     if(this.cursors.left.isDown||this.keys.A.isDown) ix=-1; else if(this.cursors.right.isDown||this.keys.D.isDown) ix=1;
@@ -2484,15 +2704,14 @@ class Dance extends Phaser.Scene{
       this.px=Phaser.Math.Clamp(this.px,0.4,RW-1.4); this.py=Phaser.Math.Clamp(this.py,0.4,RH-1.4);
     }
     this.bob = moving ? this.bob+dt*0.012 : 0;
-    this.player.setTexture(this.facingBack?'karolFrak_b':'karolFrak').setFlipX(this.flip);
-    const pp=iso(this.px,this.py, moving?Math.abs(Math.sin(this.bob))*3:0);
+    Object.assign(this.player,{moving,back:this.facingBack}).setFlipX(this.flip);   // klatkę dobiera charTick
+    const pp=iso(this.px,this.py,0);
     this.player.setPosition(pp.x,pp.y).setDepth(tdepth(this.px,this.py,5));
-    const sh=iso(this.px,this.py,0); this.playerShadow.setPosition(sh.x,sh.y).setScale(1.1,0.5).setDepth(tdepth(this.px,this.py,-1));
 
     goalArrow(this,this.getGoal());
     const ctx=this.getContext();
     const keyHint=this.sys.game.device.input.touch?t('keyAction'):t('keySpace');
-    if(ctx){ this.promptText.setText(keyHint+ctx.label).setPosition(pp.x,pp.y-52).setVisible(true); }
+    if(ctx){ this.promptText.setText(keyHint+ctx.label).setPosition(pp.x,pp.y-(this.carry?96:84)).setVisible(true); }
     else this.promptText.setVisible(false);
     let pressed=Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||this.actionQueued; this.actionQueued=false;
     if(ctx && ctx.hold){ // przytrzymanie (naprawa głośnika)
@@ -2507,14 +2726,13 @@ class Dance extends Phaser.Scene{
       if(!last || Math.hypot(this.px-last.gx,this.py-last.gy)>0.06){ this.congaTrail.push({gx:this.px,gy:this.py});
         if(this.congaTrail.length>240) this.congaTrail.shift();
         if(Math.random()<0.3){ const fp=iso(this.px,this.py,4);   // iskierki za pociągiem
-          const sp=this.add.circle(fp.x,fp.y,2,Phaser.Utils.Array.GetRandom([0xffe487,0xff2e8b,0x00ffcc]),0.9).setDepth(96300);
-          this.tweens.add({targets:sp,y:fp.y-14,alpha:0,duration:500,onComplete:()=>sp.destroy()}); } }
+          part(this,'dot',fp.x,fp.y,{tint:Phaser.Utils.Array.GetRandom([0xffe487,0xff2e8b,0x00ffcc]),scale:0.3,vy:-30,life:500,depth:96300}); } }
       (this.congaGuests||[]).forEach((g,i)=>{ const idx=this.congaTrail.length-1-(i+1)*8;
         if(idx>=0){ const tpt=this.congaTrail[idx]; const p=iso(tpt.gx,tpt.gy,Math.abs(Math.sin((this.bob||0)+i))*3);
           g.s.setFlipX(p.x<g.s.x); g.s.setPosition(p.x,p.y).setDepth(tdepth(tpt.gx,tpt.gy,4)); } });
     }
 
-    this.updateEvents(dt);
+    this.updateEvents(dt); this.bubbleTick(dt);
   }
 }
 
@@ -2571,14 +2789,9 @@ class Wedding extends Phaser.Scene{
     this.micBubble=emo(this,mb.x,mb.y,'🎤',24).setOrigin(0.5).setDepth(96000).setVisible(false);
     this.tweens.add({targets:this.micBubble,y:mb.y-8,yoyo:true,repeat:-1,duration:380,ease:'Sine.inOut'});
 
-    // światła sali
-    this.lightFX=[];
-    [{gx:3,gy:6.5,z:26},{gx:9,gy:6.5,z:26}].forEach(s=>{
-      const p=iso(s.gx,s.gy,s.z); const glow=this.add.image(p.x,p.y,'soft').setTint(0xffe9a0).setAlpha(0.35).setScale(1.5).setDepth(tdepth(s.gx,s.gy,2));
-      const fp=iso(s.gx,s.gy,0); const pool=this.add.ellipse(fp.x,fp.y+18,110,54,0xffe9a0,0.16).setDepth(tdepth(s.gx,s.gy,-3));
-      this.lightFX.push({glow,pool}); });
-    const pal=[0xdc143c,0xffffff,0x3a5ad0,0xffe487,0xff2e8b]; let dk=0;   // barwy obu flag
-    this._disco=this.time.addEvent({delay:520,loop:true,callback:()=>{ dk++; this.lightFX.forEach((f,j)=>{ const c=pal[(dk+j*2)%pal.length]; f.glow.setTint(c); f.pool.setFillStyle(c,f.pool.fillAlpha); }); }});
+    // światła sali w barwach obu flag
+    [{gx:3,gy:6.5,z:26},{gx:9,gy:6.5,z:26}].forEach(l=>addLamp(this,l,true));
+    this._disco=lampShow(this,1100,()=>[0xff4a62,0xffffff,0x5a7af0,0xffe487,0xff5ea0]);
 
     // stoliki: po lewej polska rodzina, po prawej goście z Wielkiej Brytanii
     const defs=[
@@ -2591,7 +2804,7 @@ class Wedding extends Phaser.Scene{
     this.clusters=defs.map((d,ci)=>{
       const sprites=d.keys.map((key,i)=>{ const gx=d.gx+offs[i][0], gy=d.gy+offs[i][1]; const p=iso(gx,gy,0);
         const s=this.add.image(p.x,p.y,key).setOrigin(0.5,1).setScale(1.05).setDepth(tdepth(gx,gy,4)).setFlipX(d.side==='uk'?i%2===0:i%2===1);
-        const tw=this.tweens.add({targets:s,scaleY:1.1,yoyo:true,repeat:-1,duration:300+ci*25,delay:i*90});
+        const tw=this.tweens.add({targets:s,scaleY:1.07,yoyo:true,repeat:-1,duration:300+ci*25,delay:i*90});
         return {s,tw,gx,gy}; });
       const fp=iso(d.gx,d.gy,74);
       const flag=this.add.image(fp.x,fp.y,d.side==='pl'?'flagPL':'flagUK').setOrigin(0.5,1).setDepth(96000);
@@ -2603,7 +2816,6 @@ class Wedding extends Phaser.Scene{
     // gracz — Karol we fraku, z mikrofonem w dłoni
     this.px=6.9; this.py=3.4; this.facingBack=false; this.flip=false; this.bob=0;
     this.player=this.add.image(0,0,'karolFrak').setOrigin(0.5,1).setScale(1.2);
-    this.playerShadow=this.add.image(0,0,'soft').setTint(0).setAlpha(0.3).setOrigin(0.5,0.5);
 
     for(let i=0;i<(IS_MOBILE?7:16);i++){ const sx=Phaser.Math.Between(150,1050), sy=Phaser.Math.Between(130,540);
       const d=this.add.image(sx,sy,'soft').setTint(0xffe9a0).setAlpha(Phaser.Math.FloatBetween(0.05,0.13)).setScale(Phaser.Math.FloatBetween(0.12,0.34)).setDepth(-70000);
@@ -2694,7 +2906,7 @@ class Wedding extends Phaser.Scene{
     if(this.trainAvailable() && !this._trainTipped){ this._trainTipped=true; Audio.sfx('ding'); this.flashTip(t('ivTrainReady')); }
     // reakcje stolików
     this.clusters.forEach(c=>{ if(c.away) return; const v=c.side==='pl'?this.pl:this.uk;
-      c.sprites.forEach(sp=>{ sp.tw.timeScale=0.5+v/100; });
+      c.sprites.forEach(sp=>{ sp.tw.timeScale=0.5+v/100; sp.s.mode=(this.phaseIdx===5||this.phaseIdx===2)&&v>=30?'dance':'idle'; });
       if(Math.random()<0.18){ const e=v>=60?Phaser.Utils.Array.GetRandom(['😀','👏','🎉','💃']) : v<28?Phaser.Utils.Array.GetRandom(['😴','🥱','😐']) : null;
         if(e) this.popEmoji(c,e); } });
     this._lowT--; if(Math.min(this.pl,this.uk)<22 && this._lowT<=0){ this._lowT=9; Audio.sfx('err'); this.flashTip(this.pl<this.uk?t('annBR'):t('annBL')); }
@@ -2713,7 +2925,8 @@ class Wedding extends Phaser.Scene{
     this.tweens.add({targets:this.bread,alpha:1,delay:2400,duration:400}); }
   coupleIdle(){ [this.groom,this.bride].forEach((s,i)=>{ if(s&&s.active) this.tweens.add({targets:s,scaleY:1.2,yoyo:true,repeat:-1,duration:430,delay:i*200}); }); }
   startFirstDance(){ if(!this.groom) return; const spot=this.coupleSpot;
-    this.firstDance={cheered:false};
+    this.firstDance={cheered:false}; [this.groom,this.bride].forEach(x=>{ x.mode='dance'; x.style='romantic'; });
+    { const p=iso(spot.gx,spot.gy,40); cine(this,p.x,p.y,1.45,4600); petals(this,p.x,p.y,46); spotlight(this,()=>this.groom.active?{x:(this.groom.x+this.bride.x)/2,y:this.groom.y}:null,9000); }
     const sway=(spr,delay)=>this.tweens.add({targets:spr,angle:{from:-6,to:6},yoyo:true,repeat:-1,duration:520,delay,ease:'Sine.inOut'});
     sway(this.groom,0); sway(this.bride,260);
     this.firstDance.spinT=this.time.addEvent({delay:4600,loop:true,callback:()=>{ if(this.done||this.modalOpen||!this.firstDance) return;
@@ -2722,7 +2935,7 @@ class Wedding extends Phaser.Scene{
       const e=emo(this,p.x+Phaser.Math.Between(-14,14),p.y,'💞',16).setOrigin(0.5).setDepth(96200);
       this.tweens.add({targets:e,y:e.y-26,alpha:0,duration:900,onComplete:()=>e.destroy()}); }}); }
   endFirstDance(){ const fd=this.firstDance; if(!fd) return; if(fd.spinT) fd.spinT.remove(); this.firstDance=null;
-    [this.groom,this.bride].forEach(s=>{ this.tweens.killTweensOf(s); s.setAngle(0).setScale(1.15).setFlipX(false); });
+    [this.groom,this.bride].forEach(s=>{ s.mode='idle'; this.tweens.killTweensOf(s); s.setAngle(0).setScale(1.15).setFlipX(false); });
     this.coupleIdle(); }
   cheerCouple(){ const fd=this.firstDance; if(!fd||fd.cheered) return; fd.cheered=true;
     this.score+=40; this.pl+=6; this.uk+=6; this.bridge+=5; this.clampAll();
@@ -2742,8 +2955,8 @@ class Wedding extends Phaser.Scene{
     this.time.delayedCall(700,()=>{ const q=iso(sp.gx,sp.gy,40); this.burstAt(q.x,q.y,0xffffff,12); }); }
 
   /* ---------- REAKCJE ---------- */
-  popEmoji(c,e,col){ const p=iso(c.gx,c.gy,70), x=p.x+Phaser.Math.Between(-22,22);
-    const o=(col||!EMOJI_ICON[e]?this.add.text(x,p.y,e,{fontFamily:'Segoe UI',fontSize:col?'15px':'19px',color:col||'#fff',fontStyle:'bold'}):emo(this,x,p.y,e,19)).setOrigin(0.5).setDepth(95900);
+  popEmoji(c,e,col){ if(['👏','🎉','🥂','🙌','❤️','🎂'].includes(e)||col) cheerFor(c.sprites.map(sp=>sp.s),1400); const p=iso(c.gx,c.gy,70), x=p.x+Phaser.Math.Between(-22,22);
+    const o=(col||!EMOJI_ICON[e]?this.add.text(x,p.y,e,{fontFamily:FONT,fontSize:col?'15px':'19px',color:col||'#fff',fontStyle:'bold'}):emo(this,x,p.y,e,19)).setOrigin(0.5).setDepth(95900);
     if(col) o.setShadow(0,0,'#000',4);
     this.tweens.add({targets:o,y:o.y-32,alpha:0,duration:1100,onComplete:()=>o.destroy()}); }
   reactSide(side,e){ this.clusters.forEach(c=>{ if(c.side===side && !c.away) this.popEmoji(c,e); }); }
@@ -2798,7 +3011,7 @@ class Wedding extends Phaser.Scene{
   mixedDance(a,b){ const all=[]; for(let i=0;i<3;i++){ all.push(a.sprites[i]); all.push(b.sprites[i]); }
     a.away=true; b.away=true; a.flag.setAlpha(0.35); b.flag.setAlpha(0.35);
     all.forEach((sp,i)=>{ const ang=i/all.length*Math.PI*2, gx=this.floorSpot.gx+Math.cos(ang)*1.05, gy=this.floorSpot.gy+Math.sin(ang)*0.75;
-      const p=iso(gx,gy,0); this.tweens.add({targets:sp.s,x:p.x,y:p.y,duration:600,ease:'Quad.out'}); sp.s.setDepth(tdepth(gx,gy,4)); sp.tw.timeScale=1.6; });
+      const p=iso(gx,gy,0); this.tweens.add({targets:sp.s,x:p.x,y:p.y,duration:600,ease:'Quad.out'}); sp.s.setDepth(tdepth(gx,gy,4)); sp.tw.timeScale=1.6; sp.s.mode='dance'; });
     this.bridge+=22; this.pl+=8; this.uk+=8; this.score+=80; this.clampAll();
     Audio.sfx('phase'); this.flashTip(t('ivMixedOk'));
     const p=iso(this.floorSpot.gx,this.floorSpot.gy,30); this.time.delayedCall(600,()=>this.burstAt(p.x,p.y,C.gold,18));
@@ -2823,7 +3036,7 @@ class Wedding extends Phaser.Scene{
   showSpeechLine(){ const st=this.stage, it=st.list[st.i], k=st.spk;
     if(st.bubble) st.bubble.destroy();
     const p=iso(k.gx,k.gy,66);
-    st.bubble=this.add.text(p.x,p.y,it.lines[st.line],{fontFamily:'Segoe UI',fontSize:'14px',color:'#111',backgroundColor:'#ffffffee',padding:{x:9,y:6},wordWrap:{width:270},align:'center'}).setOrigin(0.5,1).setDepth(96500);
+    st.bubble=this.add.text(p.x,p.y,it.lines[st.line],{fontFamily:FONT,fontSize:'14px',color:'#111',backgroundColor:'#ffffffee',padding:{x:9,y:6},wordWrap:{width:270},align:'center'}).setOrigin(0.5,1).setDepth(96500);
     this.reactSide(it.c.side,Phaser.Utils.Array.GetRandom(['😂','👏','🥹','❤️']));
     if(st.line===it.fbAt) this.startFeedback(); }
   startFeedback(){ if(this.feedback) return; this.feedback={t:0,fx:0,mark:this.evMark(this.djSpot.gx,this.djSpot.gy,C.red)};
@@ -2862,17 +3075,17 @@ class Wedding extends Phaser.Scene{
     return add; }
   openAnnModal(){ if(this.modalOpen||!this.annPend||this.annPend.done) return;
     const A=this.ANN[this.annPend.idx], D=97000, add=this.modalBase(900,452);
-    add(this.add.text(GW/2,GH/2-196,A.icon+'  '+t('annTitle'),{fontFamily:'Segoe UI',fontSize:'25px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+2));
-    add(this.add.text(GW/2,GH/2-162,t('annSaysPL'),{fontFamily:'Segoe UI',fontSize:'13px',color:'#9aa'}).setOrigin(0.5).setDepth(D+2));
-    add(this.add.text(GW/2,GH/2-136,'„'+A.pl+'”',{fontFamily:'Segoe UI',fontSize:'18px',color:'#ffe487',fontStyle:'italic',align:'center',wordWrap:{width:820}}).setOrigin(0.5).setDepth(D+2));
-    this.annSub=add(this.add.text(GW/2,GH/2-96,t('annPick'),{fontFamily:'Segoe UI',fontSize:'15px',color:'#c9c9e0'}).setOrigin(0.5).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-196,A.icon+'  '+t('annTitle'),{fontFamily:FONT,fontSize:'25px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-162,t('annSaysPL'),{fontFamily:FONT,fontSize:'13px',color:'#9aa'}).setOrigin(0.5).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-136,'„'+A.pl+'”',{fontFamily:FONT,fontSize:'18px',color:'#ffe487',fontStyle:'italic',align:'center',wordWrap:{width:820}}).setOrigin(0.5).setDepth(D+2));
+    this.annSub=add(this.add.text(GW/2,GH/2-96,t('annPick'),{fontFamily:FONT,fontSize:'15px',color:'#c9c9e0'}).setOrigin(0.5).setDepth(D+2));
     this.annStep=1; this.annStep1=[]; this.annOrder=[];
     const add1=o=>{ add(o); this.annStep1.push(o); return o; };
     Phaser.Utils.Array.Shuffle([0,1,2]).forEach((oi,k)=>{ const o=A.opts[oi], y=GH/2-30+k*94; this.annOrder.push(o.q);
       const box=add1(this.add.rectangle(GW/2,y,830,84,0x232040,1).setStrokeStyle(2,0x6a5acd).setDepth(D+3).setInteractive());
-      add1(this.add.text(GW/2-394,y,(k+1)+'',{fontFamily:'Segoe UI',fontSize:'24px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+4));
-      add1(this.add.text(GW/2-370,y-10,o.en,{fontFamily:'Segoe UI',fontSize:'15px',color:'#fff',wordWrap:{width:770}}).setOrigin(0,0.5).setDepth(D+4));
-      add1(this.add.text(GW/2-370,y+27,o.g,{fontFamily:'Segoe UI',fontSize:'12px',color:'#9aa',fontStyle:'italic'}).setOrigin(0,0.5).setDepth(D+4));
+      add1(this.add.text(GW/2-394,y,(k+1)+'',{fontFamily:FONT,fontSize:'24px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+4));
+      add1(this.add.text(GW/2-370,y-10,o.en,{fontFamily:FONT,fontSize:'15px',color:'#fff',wordWrap:{width:770}}).setOrigin(0,0.5).setDepth(D+4));
+      add1(this.add.text(GW/2-370,y+27,o.g,{fontFamily:FONT,fontSize:'12px',color:'#9aa',fontStyle:'italic'}).setOrigin(0,0.5).setDepth(D+4));
       box.on('pointerdown',()=>this.pickAnn(o.q));
       box.on('pointerover',()=>box.setStrokeStyle(3,C.gold)); box.on('pointerout',()=>box.setStrokeStyle(2,0x6a5acd)); });
     this._modalKey=ev=>{ const k=(ev.key||'').toLowerCase();
@@ -2883,7 +3096,7 @@ class Wedding extends Phaser.Scene{
     const add=o=>{ this.modalObjs.push(o); return o; };
     this.annStep1.forEach(o=>{ if(o.active) o.destroy(); }); this.annStep1=[];
     Audio.sfx(q===2?'ding':q===1?'pick':'err');
-    add(this.add.text(GW/2,GH/2-58,[t('annQ0'),t('annQ1'),t('annQ2')][q],{fontFamily:'Segoe UI',fontSize:'22px',color:['#ff6b6b','#ffd23f','#46d67a'][q],fontStyle:'bold'}).setOrigin(0.5).setDepth(D+3));
+    add(this.add.text(GW/2,GH/2-58,[t('annQ0'),t('annQ1'),t('annQ2')][q],{fontFamily:FONT,fontSize:'22px',color:['#ff6b6b','#ffd23f','#46d67a'][q],fontStyle:'bold'}).setOrigin(0.5).setDepth(D+3));
     this.annSub.setText(t('annBal')).setY(GH/2-10);
     // pasek proporcji: lewo = za dużo polskiego, prawo = za dużo angielskiego
     const bw=640, bx=GW/2-bw/2, by=GH/2+70, cz=Math.max(0.12,0.24-this.phaseIdx*0.018);
@@ -2893,11 +3106,11 @@ class Wedding extends Phaser.Scene{
     add(this.add.rectangle(bx+lw+bw*cz,by,lw,34,0x3a5ad0,0.6).setOrigin(0,0.5).setDepth(D+3));
     add(this.add.rectangle(GW/2,by,bw+4,38).setStrokeStyle(2,0xffffff,0.6).setDepth(D+4));
     add(this.add.image(bx-28,by,'flagPL').setDepth(D+4)); add(this.add.image(bx+bw+28,by,'flagUK').setDepth(D+4));
-    add(this.add.text(bx,by+34,t('annBalL'),{fontFamily:'Segoe UI',fontSize:'13px',color:'#ff9aa8'}).setOrigin(0,0.5).setDepth(D+4));
-    add(this.add.text(GW/2,by+34,t('annBalC'),{fontFamily:'Segoe UI',fontSize:'13px',color:'#8ff0b0',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+4));
-    add(this.add.text(bx+bw,by+34,t('annBalR'),{fontFamily:'Segoe UI',fontSize:'13px',color:'#9ab4ff'}).setOrigin(1,0.5).setDepth(D+4));
+    add(this.add.text(bx,by+34,t('annBalL'),{fontFamily:FONT,fontSize:'13px',color:'#ff9aa8'}).setOrigin(0,0.5).setDepth(D+4));
+    add(this.add.text(GW/2,by+34,t('annBalC'),{fontFamily:FONT,fontSize:'13px',color:'#8ff0b0',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+4));
+    add(this.add.text(bx+bw,by+34,t('annBalR'),{fontFamily:FONT,fontSize:'13px',color:'#9ab4ff'}).setOrigin(1,0.5).setDepth(D+4));
     this.balNeedle=add(this.add.rectangle(bx,by,6,50,0xffffff,1).setStrokeStyle(2,0x000000).setDepth(D+5));
-    const stop=add(this.add.text(GW/2,by+112,t('annStop'),{fontFamily:'Segoe UI',fontSize:'24px',color:'#0a0a18',backgroundColor:'#d4af37',padding:{x:34,y:12},fontStyle:'bold'}).setOrigin(0.5).setDepth(D+5).setInteractive());
+    const stop=add(this.add.text(GW/2,by+112,t('annStop'),{fontFamily:FONT,fontSize:'24px',color:'#0a0a18',backgroundColor:'#d4af37',padding:{x:34,y:12},fontStyle:'bold'}).setOrigin(0.5).setDepth(D+5).setInteractive());
     stop.on('pointerdown',()=>this.stopBalance());
     this.tweens.add({targets:stop,scale:{from:1,to:1.06},yoyo:true,repeat:-1,duration:400});
     this.balT=-Math.PI/2; this.balF=0; this.balCz=cz; const spd=2.0+this.phaseIdx*0.28;
@@ -2905,7 +3118,7 @@ class Wedding extends Phaser.Scene{
   stopBalance(){ if(this.annStep!==2) return; this.annStep=3; if(this.balTimer){ this.balTimer.remove(); this.balTimer=null; }
     const f=this.balF, zone=Math.abs(f-0.5)<=this.balCz/2?'C':(f<0.5?'L':'R');
     Audio.sfx(zone==='C'?'ding':'err');
-    const o=this.add.text(GW/2,GH/2+134,t({C:'annBC',L:'annBL',R:'annBR'}[zone]),{fontFamily:'Segoe UI',fontSize:'19px',color:zone==='C'?'#46d67a':'#ff9a6b',fontStyle:'bold'}).setOrigin(0.5).setDepth(97010);
+    const o=this.add.text(GW/2,GH/2+134,t({C:'annBC',L:'annBL',R:'annBR'}[zone]),{fontFamily:FONT,fontSize:'19px',color:zone==='C'?'#46d67a':'#ff9a6b',fontStyle:'bold'}).setOrigin(0.5).setDepth(97010);
     this.modalObjs.push(o);
     this.time.delayedCall(1150,()=>{ if(!this.modalOpen) return; this.closeModal(); this.applyAnn(this.annQ,zone); }); }
   applyAnn(q,zone){ const i=this.annPend.idx; this.annPend.done=true; this.annDoneN++;
@@ -2929,14 +3142,14 @@ class Wedding extends Phaser.Scene{
   /* ---------- STO LAT: Karol dyryguje śpiewem całej sali ---------- */
   openStoLat(){ if(this.modalOpen||!this.stage||this.stage.type!=='stolat') return;
     const D=97000, add=this.modalBase(900,420);
-    add(this.add.text(GW/2,GH/2-176,'🎶 '+t('slTitle'),{fontFamily:'Segoe UI',fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+2));
-    this.slSubTxt=add(this.add.text(GW/2,GH/2-140,t('slSub'),{fontFamily:'Segoe UI',fontSize:'15px',color:'#c9c9e0'}).setOrigin(0.5).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-176,'🎶 '+t('slTitle'),{fontFamily:FONT,fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+2));
+    this.slSubTxt=add(this.add.text(GW/2,GH/2-140,t('slSub'),{fontFamily:FONT,fontSize:'15px',color:'#c9c9e0'}).setOrigin(0.5).setDepth(D+2));
     const hitX=GW/2-300, laneY=GH/2-30, spawnX=GW/2+400; this.slHitX=hitX;
     add(this.add.rectangle(GW/2+50,laneY,780,74,0xffffff,0.05).setDepth(D+2));
     const ring=add(this.add.circle(hitX,laneY,32,0x000000,0).setStrokeStyle(4,C.gold).setDepth(D+5));
     this.tweens.add({targets:ring,scale:{from:1,to:1.08},yoyo:true,repeat:-1,duration:280});
     this.slSyl=t('slSyl'); this.slShown=this.slSyl.map(()=>'_');
-    this.slLyric=add(this.add.text(GW/2,GH/2+70,this.slShown.join(' '),{fontFamily:'Segoe UI',fontSize:'28px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+3));
+    this.slLyric=add(this.add.text(GW/2,GH/2+70,this.slShown.join(' '),{fontFamily:FONT,fontSize:'28px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+3));
     add(this.add.image(GW/2-90,GH/2+136,'flagPL').setDepth(D+3)); add(this.add.image(GW/2+90,GH/2+136,'flagUK').setDepth(D+3));
     this.slFace=add(emo(this,GW/2,GH/2+136,'🎤',28).setOrigin(0.5).setDepth(D+3));
     // melodia "Sto lat": G E G E G A G F E F
@@ -2946,7 +3159,7 @@ class Wedding extends Phaser.Scene{
     F.forEach((f,i)=>{ const when=at; at+=DUR[i]*beat;
       this.time.delayedCall(when,()=>{ if(!this.modalOpen||!this.slLyric) return;
         const n=add(this.add.circle(spawnX,laneY,22,0xff2e8b,1).setStrokeStyle(3,0xffffff).setDepth(D+6));
-        const lb=add(this.add.text(spawnX,laneY,this.slSyl[i],{fontFamily:'Segoe UI',fontSize:'13px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+7));
+        const lb=add(this.add.text(spawnX,laneY,this.slSyl[i],{fontFamily:FONT,fontSize:'13px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+7));
         const note={i,f,spr:n,lb,judged:false}; this.slNotes.push(note);
         const end=hitX-90;
         this.tweens.add({targets:[n,lb],x:end,duration:travel*(spawnX-end)/(spawnX-hitX),ease:'Linear',
@@ -2965,7 +3178,7 @@ class Wedding extends Phaser.Scene{
       this.burstAt(note.spr.x,note.spr.y,q===2?C.gold:C.neon,8); note.spr.destroy(); note.lb.destroy();
       this.slFace.setText(Phaser.Utils.Array.GetRandom(['😀','🥳','🎶','🥂'])); }
     else { note.spr.setFillStyle(0x555566,0.6); Audio.sfx('err'); this.slFace.setText('😬'); }
-    const o=this.add.text(this.slHitX,GH/2-80,q===2?t('slPerfect'):q===1?'✓':t('slMiss'),{fontFamily:'Segoe UI',fontSize:'16px',color:q?'#46d67a':'#ff6b6b',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+8);
+    const o=this.add.text(this.slHitX,GH/2-80,q===2?t('slPerfect'):q===1?'✓':t('slMiss'),{fontFamily:FONT,fontSize:'16px',color:q?'#46d67a':'#ff6b6b',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+8);
     this.modalObjs.push(o); this.tweens.add({targets:o,y:o.y-24,alpha:0,duration:520});
     if(this.slJudged>=this.slSyl.length) this.slFinish(); }
   slFinish(){ const h=this.slHits, perf=this.slPerf;
@@ -2978,8 +3191,8 @@ class Wedding extends Phaser.Scene{
   /* ---------- OCZEPINY: mieszane drużyny, komendy w dwóch językach ---------- */
   openBoss(){ if(this.modalOpen||!this.stage||this.stage.type!=='boss') return;
     const D=97000, add=this.modalBase(940,548);
-    add(this.add.text(GW/2,GH/2-246,'💐 '+t('bTitle'),{fontFamily:'Segoe UI',fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+2));
-    this.bSubTxt=add(this.add.text(GW/2,GH/2-210,t('bSub'),{fontFamily:'Segoe UI',fontSize:'14px',color:'#c9c9e0',align:'center',wordWrap:{width:880}}).setOrigin(0.5).setDepth(D+2));
+    add(this.add.text(GW/2,GH/2-246,'💐 '+t('bTitle'),{fontFamily:FONT,fontSize:'26px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+2));
+    this.bSubTxt=add(this.add.text(GW/2,GH/2-210,t('bSub'),{fontFamily:FONT,fontSize:'14px',color:'#c9c9e0',align:'center',wordWrap:{width:880}}).setOrigin(0.5).setDepth(D+2));
     const topY=GH/2-160, hitY=GH/2+110; this.bHitY=hitY;
     add(this.add.rectangle(GW/2,(topY+hitY)/2+20,330,hitY-topY+90,0xffffff,0.04).setDepth(D+2));
     const zone=add(this.add.rectangle(GW/2,hitY,330,66,0xffe487,0.12).setStrokeStyle(3,C.gold).setDepth(D+3));
@@ -2987,11 +3200,11 @@ class Wedding extends Phaser.Scene{
     // przyciski języków (dotyk) + klawisze
     const mkBtn=(x,side,label,key)=>{ const b=add(this.add.rectangle(x,hitY,230,92,side==='pl'?0x5a1020:0x14245a,1).setStrokeStyle(3,side==='pl'?0xdc143c:0x3a5ad0).setDepth(D+4).setInteractive());
       add(this.add.image(x,hitY-20,side==='pl'?'flagPL':'flagUK').setDepth(D+5));
-      add(this.add.text(x,hitY+20,label,{fontFamily:'Segoe UI',fontSize:'17px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+5));
-      add(this.add.text(x,hitY+58,key,{fontFamily:'Segoe UI',fontSize:'13px',color:'#9aa'}).setOrigin(0.5).setDepth(D+5));
+      add(this.add.text(x,hitY+20,label,{fontFamily:FONT,fontSize:'17px',color:'#fff',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+5));
+      add(this.add.text(x,hitY+58,key,{fontFamily:FONT,fontSize:'13px',color:'#9aa'}).setOrigin(0.5).setDepth(D+5));
       b.on('pointerdown',()=>{ this.bPress(side); b.setScale(0.94); this.time.delayedCall(90,()=>{ if(b.active) b.setScale(1); }); }); };
     mkBtn(GW/2-310,'pl',t('bBtnPL'),'← / A'); mkBtn(GW/2+310,'uk',t('bBtnUK'),'→ / D');
-    this.bScoreTxt=add(this.add.text(GW/2,GH/2+226,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+3));
+    this.bScoreTxt=add(this.add.text(GW/2,GH/2+226,'',{fontFamily:FONT,fontSize:'16px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(D+3));
     this.bCmds=t('bCmds'); this.bCues=[]; this.bTotal=14; this.bSpawned=0; this.bJudged=0; this.bRes={hit:0,perf:0,wrong:0,miss:0};
     let lastSide=null, streak=0;
     const spawn=()=>{ if(!this.modalOpen||!this.bCues||this.bSpawned>=this.bTotal) return; this.bSpawned++;
@@ -3002,7 +3215,7 @@ class Wedding extends Phaser.Scene{
       ct.add(this.add.rectangle(0,0,300,58,0x232040,1).setStrokeStyle(3,side==='pl'?0xdc143c:0x3a5ad0));
       ct.add(this.add.image(-118,0,side==='pl'?'flagPL':'flagUK'));
       ct.add(emo(this,-84,-11,'🙋 '+cmd.i,20).setOrigin(0,0.5));
-      ct.add(this.add.text(-84,15,team,{fontFamily:'Segoe UI',fontSize:'12px',color:'#c9c9e0'}).setOrigin(0,0.5));
+      ct.add(this.add.text(-84,15,team,{fontFamily:FONT,fontSize:'12px',color:'#c9c9e0'}).setOrigin(0,0.5));
       const cue={side,cmd,ct,judged:false}; this.bCues.push(cue);
       const travel=Math.max(1150,1800-this.bSpawned*48);
       this.tweens.add({targets:ct,y:hitY+90,duration:travel*(hitY+90-(topY-10))/(hitY-(topY-10)),ease:'Linear',
@@ -3027,7 +3240,7 @@ class Wedding extends Phaser.Scene{
       Audio.sfx(res==='perf'?'ding':'pick'); this.burstAt(cue.ct.x,cue.ct.y,cue.side==='pl'?0xdc143c:0x3a5ad0,10); cue.ct.destroy(); }
     else if(res==='wrong'){ r.wrong++; txt=t('bWrong'); col='#ff9a6b'; Audio.sfx('err'); cue.ct.setAlpha(0.4); }
     else { r.miss++; txt=t('bMiss'); col='#ff6b6b'; cue.ct.setAlpha(0.4); }
-    const o=this.add.text(GW/2,this.bHitY-64,txt,{fontFamily:'Segoe UI',fontSize:'24px',color:col,fontStyle:'bold'}).setOrigin(0.5).setDepth(D+9);
+    const o=this.add.text(GW/2,this.bHitY-64,txt,{fontFamily:FONT,fontSize:'24px',color:col,fontStyle:'bold'}).setOrigin(0.5).setDepth(D+9);
     this.modalObjs.push(o); this.tweens.add({targets:o,y:o.y-30,alpha:0,duration:600});
     cue.res=res; this.bRefresh();
     if(this.bJudged>=this.bTotal) this.bFinish(); }
@@ -3039,17 +3252,18 @@ class Wedding extends Phaser.Scene{
       // panna młoda rzuca bukiet nad mieszanym tłumem
       const from=iso(this.coupleSpot.gx+0.35,this.coupleSpot.gy,46), tgt=Phaser.Utils.Array.GetRandom(this.clusters);
       const to=iso(tgt.gx,tgt.gy,40); const bq=emo(this,from.x,from.y,'💐',30).setOrigin(0.5).setDepth(97200);
+      spotlight(this,()=>({x:bq.active?bq.x:to.x,y:to.y+40}),2400); cheerFor([this.bride],900);
       const prog={t:0}; this.tweens.add({targets:prog,t:1,duration:1300,ease:'Sine.inOut',
         onUpdate:()=>{ const p=prog.t; bq.x=from.x+(to.x-from.x)*p; bq.y=from.y+(to.y-from.y)*p-Math.sin(p*Math.PI)*150; bq.rotation+=0.2; },
-        onComplete:()=>{ bq.destroy(); this.burstAt(to.x,to.y,C.pink,16); this.reactAll(['🎉','💐','👏']); Audio.sfx('ding'); } });
+        onComplete:()=>{ bq.destroy(); this.burstAt(to.x,to.y,C.pink,16); petals(this,to.x,to.y+60,24); this.reactAll(['🎉','💐','👏']); Audio.sfx('ding'); } });
       this.refreshHUD(); }); }
 
   /* ---------- HUD ---------- */
   buildHUD(){
     this.add.rectangle(0,0,GW,38,0x000000,0.5).setOrigin(0,0).setDepth(90000);
-    this.scoreText=this.add.text(14,9,'★ 0',{fontFamily:'Segoe UI',fontSize:'22px',color:'#ffe487',fontStyle:'bold'}).setDepth(90001);
-    this.annText=this.add.text(140,13,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#c9c9e0',fontStyle:'bold'}).setDepth(90001);
-    this.clockText=this.add.text(GW/2,9,'',{fontFamily:'Segoe UI',fontSize:'20px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5,0).setDepth(90001);
+    this.scoreText=this.add.text(14,9,'★ 0',{fontFamily:FONT,fontSize:'22px',color:'#ffe487',fontStyle:'bold'}).setDepth(90001);
+    this.annText=this.add.text(140,13,'',{fontFamily:FONT,fontSize:'16px',color:'#c9c9e0',fontStyle:'bold'}).setDepth(90001);
+    this.clockText=this.add.text(GW/2,9,'',{fontFamily:FONT,fontSize:'20px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5,0).setDepth(90001);
     this.muteBtn=emo(this,GW-14,9,Audio.isMuted()?'🔇':'🔊',22).setOrigin(1,0).setDepth(90001).setInteractive();
     this.muteBtn.on('pointerdown',()=>{ const m=Audio.toggleMute(); this.muteBtn.setText(m?'🔇':'🔊'); });
     addPauseBtn(this);
@@ -3062,21 +3276,22 @@ class Wedding extends Phaser.Scene{
       const icon=emo(this,x+w/2,tlY,ph.icon,14).setOrigin(0.5).setDepth(90001);
       this.tlSegs.push({rect,icon,start:accS,dur:ph.dur}); accS+=ph.dur; });
     this.tlCursor=this.add.rectangle(this.tlX,tlY,3,tlH+10,0xffe487,1).setDepth(90002);
-    this.tlNext=this.add.text(GW/2,84,'',{fontFamily:'Segoe UI',fontSize:'15px',color:'#ffd23f',fontStyle:'bold'}).setOrigin(0.5).setDepth(90002).setVisible(false);
+    this.tlNext=this.add.text(GW/2,84,'',{fontFamily:FONT,fontSize:'15px',color:'#ffd23f',fontStyle:'bold'}).setOrigin(0.5).setDepth(90002).setVisible(false);
     // paski: rodzina PL • most • goście UK
-    const bar=(cx,w,label,col,flag,flagX)=>{ this.add.text(cx,103,label,{fontFamily:'Segoe UI',fontSize:'14px',color:'#c9c9e0',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
+    this.add.rectangle(GW/2,112,GW,40,0x05050d,0.5).setDepth(89998);
+    const bar=(cx,w,label,col,flag,flagX)=>{ this.add.text(cx,103,label,{fontFamily:FONT,fontSize:'14px',color:'#c9c9e0',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
       this.add.rectangle(cx,120,w+4,14,0x000000,0.55).setDepth(90000).setStrokeStyle(1,0x555566);
       if(flag) this.add.image(flagX,118,flag).setDepth(90001).setScale(0.9);
       return this.add.rectangle(cx-w/2,120,w,10,col,1).setOrigin(0,0.5).setDepth(90001); };
     this.plFill=bar(330,280,t('i_pl'),0xdc143c,'flagPL',330-162);
     this.brFill=bar(600,170,t('i_bridge'),0xd4af37,null);
     this.ukFill=bar(870,280,t('i_uk'),0x3a5ad0,'flagUK',870+162);
-    this.trainLbl=this.add.text(600,139,t('i_trainReady'),{fontFamily:'Segoe UI',fontSize:'14px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001).setVisible(false);
+    this.trainLbl=this.add.text(600,139,t('i_trainReady'),{fontFamily:FONT,fontSize:'14px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001).setVisible(false);
     this.tweens.add({targets:this.trainLbl,scale:{from:1,to:1.2},yoyo:true,repeat:-1,duration:350});
     this.hintBar=this.add.rectangle(GW/2,GH-28,GW-40,34,0x000000,0.55).setDepth(90000);
-    this.hintText=this.add.text(GW/2,GH-28,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
-    this.promptText=this.add.text(0,0,'',{fontFamily:'Segoe UI',fontSize:'16px',color:'#fff',backgroundColor:'#000a',padding:{x:8,y:4}}).setOrigin(0.5,1).setDepth(95000).setVisible(false);
-    this.tipText=this.add.text(GW/2,156,'',{fontFamily:'Segoe UI',fontSize:'18px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5).setDepth(95001).setAlpha(0).setShadow(0,0,'#00ffcc',8);
+    this.hintText=this.add.text(GW/2,GH-28,'',{fontFamily:FONT,fontSize:'16px',color:'#ffe487',fontStyle:'bold'}).setOrigin(0.5).setDepth(90001);
+    this.promptText=this.add.text(0,0,'',{fontFamily:FONT,fontSize:'16px',color:'#fff',backgroundColor:'#000a',padding:{x:8,y:4}}).setOrigin(0.5,1).setDepth(95000).setVisible(false);
+    this.tipText=this.add.text(GW/2,156,'',{fontFamily:FONT,fontSize:'18px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5).setDepth(95001).setAlpha(0).setStroke('#05050d',5);
     this.refreshHUD(); }
   refreshHUD(){
     this.scoreText.setText('★ '+this.score);
@@ -3164,7 +3379,7 @@ class Wedding extends Phaser.Scene{
   finale(){ if(this.done) return;
     if(this.trainActive) this.endTrain();
     this.abortStage(); this.sideEvs.slice().forEach(ev=>this.removeSide(ev));
-    this.done=true; this.promptText.setVisible(false);
+    this.done=true; this.promptText.setVisible(false); cine(this,600,350,1.16,2700); confetti(this,120); this.time.delayedCall(900,()=>confetti(this,80)); cheerFor(this._chars,2600);
     this.clusters.forEach((c,ci)=>{ for(let i=0;i<4;i++){ const p=iso(c.gx,c.gy,60);
       this.time.delayedCall(ci*200+i*240,()=>{ const e=emo(this,p.x+Phaser.Math.Between(-30,30),p.y,Phaser.Utils.Array.GetRandom(['❤️','✨','🎉','🥂']),22).setOrigin(0.5).setDepth(96000);
         this.tweens.add({targets:e,y:e.y-50,alpha:0,duration:1400,onComplete:()=>e.destroy()}); }); } });
@@ -3179,11 +3394,11 @@ class Wedding extends Phaser.Scene{
     this.registry.set('late',false); this.registry.set('npcDone',this.annGood); this.registry.set('evTotal',this.PH.length);
     this.registry.set('mode','intl'); this.registry.set('lastScene','Wedding'); this.registry.set('intlAvg',[aPl,aUk,aBr]);
     this.registry.set('bestIntl',Math.max(this.registry.get('bestIntl')||0,this.score));
-    this.cameras.main.fade(500,5,5,12); this.time.delayedCall(520,()=>this.scene.start('Result')); }
+    endCine(this); this.cameras.main.fade(500,5,5,12); this.time.delayedCall(520,()=>this.scene.start('Result')); }
 
   /* ---------- UPDATE ---------- */
   update(time,delta){
-    if(this.done||this.modalOpen) return;
+    if(this.done||this.modalOpen){ this.player.moving=false; return; }
     const dt=delta;
     let ix=0,iy=0;
     if(this.cursors.left.isDown||this.keys.A.isDown) ix=-1; else if(this.cursors.right.isDown||this.keys.D.isDown) ix=1;
@@ -3195,10 +3410,9 @@ class Wedding extends Phaser.Scene{
       const spd=3.6*(dt/1000);
       this.px=Phaser.Math.Clamp(this.px+dgx*spd,0.4,RW-1.4); this.py=Phaser.Math.Clamp(this.py+dgy*spd,0.4,RH-1.4); }
     this.bob = moving ? this.bob+dt*0.012 : 0;
-    this.player.setTexture(this.facingBack?'karolFrak_b':'karolFrak').setFlipX(this.flip);
-    const pp=iso(this.px,this.py, moving?Math.abs(Math.sin(this.bob))*3:0);
+    Object.assign(this.player,{moving,back:this.facingBack}).setFlipX(this.flip);   // klatkę dobiera charTick
+    const pp=iso(this.px,this.py,0);
     this.player.setPosition(pp.x,pp.y).setDepth(tdepth(this.px,this.py,5));
-    const sh=iso(this.px,this.py,0); this.playerShadow.setPosition(sh.x,sh.y).setScale(1.1,0.5).setDepth(tdepth(this.px,this.py,-1));
 
     // mikrofon świeci, gdy czeka na Karola
     const st=this.stage;
@@ -3208,7 +3422,7 @@ class Wedding extends Phaser.Scene{
     goalArrow(this,this.getGoal());
     const ctx=this.getContext();
     const keyHint=this.sys.game.device.input.touch?t('keyAction'):t('keySpace');
-    if(ctx){ this.promptText.setText(keyHint+ctx.label).setPosition(pp.x,pp.y-52).setVisible(true); }
+    if(ctx){ this.promptText.setText(keyHint+ctx.label).setPosition(pp.x,pp.y-(this.carry?96:84)).setVisible(true); }
     else this.promptText.setVisible(false);
     const pressed=Phaser.Input.Keyboard.JustDown(this.keys.SPACE)||this.actionQueued; this.actionQueued=false;
     if(pressed && ctx){ this.flashPrompt(); ctx.fn(); }
@@ -3233,7 +3447,7 @@ class Wedding extends Phaser.Scene{
 class Result extends Phaser.Scene{
   constructor(){ super('Result'); }
   create(){
-    this.cameras.main.setBackgroundColor('#0c0a16');
+    view(this); this.cameras.main.setBackgroundColor('#0c0a16');
     // rekord danej minigry przetrwa odświeżenie strony
     const bestKey={dance:'bestDance',intl:'bestIntl'}[this.registry.get('mode')]||'best';
     try{ const v=Math.max(this.registry.get(bestKey)||0, parseInt(localStorage.getItem('wk_'+bestKey),10)||0);
@@ -3246,28 +3460,29 @@ class Result extends Phaser.Scene{
       this.tweens.add({targets:c,y:GH+20,angle:360,duration:Phaser.Math.Between(2600,5200),repeat:-1,delay:Phaser.Math.Between(0,2200)}); }
     this.add.rectangle(GW/2,GH/2,720,476,0x05050d,0.92).setStrokeStyle(3,C.gold);
 
-    this.add.text(GW/2,110,intl?t(stars>=2?'resIntl':'resIntlLowT'):t(dance?'resDance':'resReady'),{fontFamily:'Segoe UI',fontSize:'40px',color:'#d4af37',fontStyle:'bold'}).setOrigin(0.5).setShadow(0,0,'#d4af37',18);
+    this.add.text(GW/2,110,intl?t(stars>=2?'resIntl':'resIntlLowT'):t(dance?'resDance':'resReady'),{fontFamily:FONT,fontSize:'40px',color:'#d4af37',fontStyle:'bold'}).setOrigin(0.5).setShadow(0,0,'#d4af37',18);
     this.add.text(GW/2,152, intl?t(stars>=3?'resIntlHi':stars===2?'resIntlMid':'resIntlLow') : dance?(stars>=3?t('resDanceHi'):t('resDanceMid')):(late?t('resLate'):t('resOnTime')),
-      {fontFamily:'Segoe UI',fontSize:'16px',color:'#c9c9e0',align:'center',wordWrap:{width:560}}).setOrigin(0.5);
+      {fontFamily:FONT,fontSize:'16px',color:'#c9c9e0',align:'center',wordWrap:{width:560}}).setOrigin(0.5);
 
     const sx=GW/2-70;
     for(let i=0;i<3;i++){ const lit=i<stars; const st=this.add.text(sx+i*70,210,'★',{fontSize:'54px',color:lit?'#ffe487':'#3a3a4a'}).setOrigin(0.5);
       if(lit){ st.setScale(0); this.tweens.add({targets:st,scale:1,delay:300+i*200,ease:'Back.out',duration:400}); st.setShadow(0,0,'#d4af37',14); } }
 
+    this.add.image(GW/2+235,240,'soft').setScale(3.4).setTint(0x8a6aff).setAlpha(0.55);
     const k=this.add.image(GW/2+235,300,'karolFrak').setScale(1.6).setOrigin(0.5,1);
-    this.tweens.add({targets:k,angle:{from:-4,to:4},yoyo:true,repeat:-1,duration:700});
+    k.mode='dance'; k.style='disco';
 
-    this.add.text(GW/2,344,t(intl?'resIntlScore':dance?'resDanceScore':'resScore')(score,npc,this.registry.get('evTotal')||6),{fontFamily:'Segoe UI',fontSize:'23px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5);
-    this.add.text(GW/2,372, intl?(t('resIntlAvg')(ia[0],ia[1],ia[2])+'  •  '+t('resBest')+(this.registry.get('bestIntl')||score)) : dance?(t('resDanceAvg')(avgE)+'  •  '+t('resBest')+(this.registry.get('bestDance')||score)):(t('resBest')+best),{fontFamily:'Segoe UI',fontSize:'15px',color:'#9aa'}).setOrigin(0.5);
+    this.add.text(GW/2,344,t(intl?'resIntlScore':dance?'resDanceScore':'resScore')(score,npc,this.registry.get('evTotal')||6),{fontFamily:FONT,fontSize:'23px',color:'#00ffcc',fontStyle:'bold'}).setOrigin(0.5);
+    this.add.text(GW/2,372, intl?(t('resIntlAvg')(ia[0],ia[1],ia[2])+'  •  '+t('resBest')+(this.registry.get('bestIntl')||score)) : dance?(t('resDanceAvg')(avgE)+'  •  '+t('resBest')+(this.registry.get('bestDance')||score)):(t('resBest')+best),{fontFamily:FONT,fontSize:'15px',color:'#9aa'}).setOrigin(0.5);
     this.add.text(GW/2,404,t(intl?'resIntlCopy':dance?'resDanceCopy':'resCopy'),
-      {fontFamily:'Segoe UI',fontSize:'15px',color:'#c9c9e0',align:'center',lineSpacing:4}).setOrigin(0.5);
+      {fontFamily:FONT,fontSize:'15px',color:'#c9c9e0',align:'center',lineSpacing:4}).setOrigin(0.5);
 
-    const cta=this.add.text(GW/2,452,t('resCta'),{fontFamily:'Segoe UI',fontSize:'19px',color:'#0a0a18',backgroundColor:'#d4af37',padding:{x:22,y:11},fontStyle:'bold'}).setOrigin(0.5).setInteractive().setShadow(0,0,'#d4af37',12);
+    const cta=this.add.text(GW/2,452,t('resCta'),{fontFamily:FONT,fontSize:'19px',color:'#0a0a18',backgroundColor:'#d4af37',padding:{x:22,y:11},fontStyle:'bold'}).setOrigin(0.5).setInteractive().setShadow(0,0,'#d4af37',12);
     this.tweens.add({targets:cta,scale:{from:1,to:1.05},yoyo:true,repeat:-1,duration:650});
     cta.on('pointerover',()=>cta.setBackgroundColor('#ffe487')); cta.on('pointerout',()=>cta.setBackgroundColor('#d4af37'));
     cta.on('pointerdown',()=>window.open(SITE_URL,'_blank','noopener'));
 
-    const mkBtn=(x,txt,fn)=>{ const b=this.add.text(x,506,txt,{fontFamily:'Segoe UI',fontSize:'20px',color:'#fff',backgroundColor:'#2a2747',padding:{x:18,y:11},fontStyle:'bold'}).setOrigin(0.5).setInteractive();
+    const mkBtn=(x,txt,fn)=>{ const b=this.add.text(x,506,txt,{fontFamily:FONT,fontSize:'20px',color:'#fff',backgroundColor:'#2a2747',padding:{x:18,y:11},fontStyle:'bold'}).setOrigin(0.5).setInteractive();
       b.on('pointerover',()=>b.setBackgroundColor('#3a3760')); b.on('pointerout',()=>b.setBackgroundColor('#2a2747')); b.on('pointerdown',fn); return b; };
     const last=this.registry.get('lastScene')||'Setup', next={Setup:'Dance',Dance:'Wedding'}[last];
     if(next){ mkBtn(GW/2-235,t('resReplay'),()=>this.scene.start(last));
@@ -3285,12 +3500,14 @@ class Result extends Phaser.Scene{
    KONFIGURACJA
 =========================================================================== */
 const config={
-  type:Phaser.AUTO, width:GW, height:GH, parent:'game-container', backgroundColor:'#08070f',
+  type:Phaser.AUTO, width:GW*Q.K, height:GH*Q.K, parent:'game-container', backgroundColor:'#08070f',
   pixelArt:true, roundPixels:true,
   scale:{ mode:Phaser.Scale.FIT, autoCenter:Phaser.Scale.CENTER_BOTH },
   scene:[Boot,Hub,Setup,Dance,Wedding,Result,Help]
 };
 window.WK_GAME=new Phaser.Game(config);
+WK_GAME.events.once('ready',()=>{ WK_GAME.canvas.style.imageRendering='auto'; watchFps(WK_GAME);
+  window.addEventListener('resize',()=>{ if(wantK()!==Q.K) setQuality(WK_GAME,Q.level); }); });   // obraz jest już w docelowej rozdzielczości
 
 } // startGame
 </script>

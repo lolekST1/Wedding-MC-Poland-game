@@ -1001,7 +1001,7 @@ function genAssets(scene){
       [false,true].forEach((back,r)=>names.forEach((n,i)=>{ if(n[0]==='c'&&!k.startsWith('karol')) return;
         tc.clearRect(0,0,CW,CH); drawChar(P,CHARS[k],back,POSES[n]);
         const img=tc.getImageData(0,0,CW,CH); shadePass(img.data,CW,CH,cOpt.shade); rimPass(img.data,CW,CH); outlinePass(img.data,CW,CH); tc.putImageData(img,0,0);
-        sc.drawImage(tmp,i*CW,r*CH); ct.add(n+(back?'_':''),0,i*CW,r*CH,CW,CH); }));
+        sc.drawImage(tmp,i*CW,r*CH); ct.add(n+(back?'_':''),0,i*CW,r*CH,CW,CH-7); }));   // bez pustych 7 px pod butami: dół klatki = podłoga
       ct.refresh(); }); }
   // przedmioty
   const iOpt={rim:true};
@@ -1053,8 +1053,8 @@ const SHADOW={djtable:[108,34],spkstand:[40,16],lightstand:[34,14],micstand:[26,
 (()=>{ const F=Phaser.GameObjects.GameObjectFactory.prototype, text0=F.text, image0=F.image;
   F.text=function(x,y,s,st){ const o=text0.call(this,x,y,s,Object.assign({fontFamily:FONT,resolution:Math.max(Q.K,1.5)},st)); const lin=()=>o.texture.setFilter(Phaser.Textures.FilterMode.LINEAR), up=o.updateText; lin();
     o.updateText=function(){ up.call(o); lin(); return o; }; return o; };   // Phaser przy każdym setText wraca do NEAREST
-  F.image=function(x,y,key,fr){ const o=image0.call(this,x,y,key,fr), sc=this.scene, sh=(w,h)=>{ const s=image0.call(sc.add,x,y,'shade').setDepth(-60000).setDisplaySize(w,h); o.once('destroy',()=>s.destroy()); return s; };
-    if(CHARS[key]){ o.an={key,x,y,d:0,mv:0,up:false,f:'',ph:Math.random()*4000|0,shadow:sc.fx?sh(40,17):null}; fxStart(sc); sc._chars.push(o); }
+  F.image=function(x,y,key,fr){ const o=image0.call(this,x,y,key,fr), sc=this.scene, sh=(w,h)=>{ const s=image0.call(sc.add,x,y-4,'shade').setDepth(-60000).setDisplaySize(w,h); o.once('destroy',()=>s.destroy()); return s; };
+    if(CHARS[key]){ o.an={key,x,y,d:0,mv:0,up:false,f:'',ph:Math.random()*4000|0,shadow:sc.fx?sh(50,20):null}; fxStart(sc); sc._chars.push(o); }
     else if(sc.fx&&SHADOW[key]) sh(SHADOW[key][0],SHADOW[key][1]);
     return o; }; })();
 // owacje postaci przez ms
@@ -1073,7 +1073,7 @@ function charTick(scene,time,dt){ const mood=Audio.getMood(), beat=Audio.beatDur
     else f=(time+a.ph)%3600<130?'b':'i';
     if(back) f+='_';
     const id=a.key+f; if(id!==a.f){ a.f=id; s.setTexture(a.key,f); }
-    if(a.shadow) a.shadow.setPosition(s.x,s.y-1).setVisible(s.visible).setAlpha(s.alpha*0.9); }); }
+    if(a.shadow) a.shadow.setPosition(s.x,s.y-1).setVisible(s.visible).setAlpha(s.alpha); }); }
 
 /* ---- pula cząsteczek: iskry, konfetti, płatki, nutki — obrazki wracają do puli zamiast być tworzone od nowa ---- */
 function part(scene,key,x,y,o){ if(!scene.sys.isActive()&&!scene.sys.isPaused()) return; fxStart(scene);
@@ -1154,7 +1154,7 @@ function genFx(scene){
   mkTex(scene,'dot',12,12,2,(c,g)=>{ g.fillStyle(0xffffff,1); g.fillCircle(6,6,5.5); });
   mkTex(scene,'conf',6,10,1,(c,g)=>{ g.fillStyle(0xffffff,1); g.fillRect(0,0,6,10); });
   mkTex(scene,'petal',10,8,1,(c,g)=>{ g.fillStyle(0xffffff,1); g.fillEllipse(5,4,9,6); });
-  mkTex(scene,'shade',64,28,1,(c,g)=>g.glow(32,14,32,0.44,0x05030a,0.85));
+  mkTex(scene,'shade',64,28,1,(c,g)=>{ g.glow(32,14,32,0.44,0x05030a,0.75); g.glow(32,14,20,0.44,0x05030a,0.9); });   // miękki cień + ciemny styk z podłogą
   mkTex(scene,'pool',160,72,1,(c,g)=>{ g.glow(80,36,80,0.45,0xffffff,0.9); g.glow(80,36,46,0.45,0xffffff,0.5); });
   mkTex(scene,'soft',64,64,1,(c,g)=>g.glow(32,32,32,1,0xffffff,0.95));
   mkTex(scene,'beam',64,256,1,(c)=>{ for(let y=0;y<256;y+=2){ const hw=2.5+y/256*28, a=Math.pow(1-y/262,0.9); const q=c.createLinearGradient(32-hw,0,32+hw,0); q.addColorStop(0,'rgba(255,255,255,0)'); q.addColorStop(0.5,'rgba(255,255,255,'+a+')'); q.addColorStop(1,'rgba(255,255,255,0)'); c.fillStyle=q; c.fillRect(32-hw,y,hw*2,2); } });
